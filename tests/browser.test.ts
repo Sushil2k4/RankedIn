@@ -74,6 +74,10 @@ test("production client against a disposable local API", async (t) => {
   await p.mouse.move(1080, 380, { steps: 12 });
   await p.waitForTimeout(850);
   await snap("desktop");
+  await p.keyboard.press("Tab");
+  assert.equal(await p.locator(":focus").innerText(), "Skip to content");
+  await p.keyboard.press("Enter");
+  assert.equal(await p.locator(":focus").getAttribute("id"), "content");
   await button("Next visualization").click();
   await p.getByText(/Candidate network/i).waitFor();
   await button("Pause animation").click();
@@ -127,6 +131,9 @@ test("production client against a disposable local API", async (t) => {
   await link("Rank candidates").click();
   await p.getByText("2 of 2 profiles").waitFor();
   await snap("ranking");
+  await p.locator(".board-grid button").first().click();
+  await p.locator(".board .evidence").waitFor();
+  await p.locator(".board-grid button").first().click();
   await p.getByLabel("Minimum score").fill("80");
   assert.equal(await p.locator(".board-item").count(), 1);
   await p.getByLabel("Minimum score").fill("");
@@ -206,7 +213,25 @@ test("production client against a disposable local API", async (t) => {
   await p.getByText("Static view").waitFor();
   await p.locator(".sculpture img").waitFor();
   await snap("poster");
+  await p.setViewportSize({ width: 320, height: 650 });
+  await snap("compact");
   await link("Launch app").click();
   await p.getByText("Talent overview").waitFor();
+  for (const route of [
+    "upload",
+    "jobs",
+    "candidates",
+    "ranking",
+    "search",
+    "analytics",
+    "recommend",
+    "skill-gap",
+    "about",
+  ]) {
+    await p.goto(url + "#/" + route);
+    await p.locator("#tools a[aria-current=page][href='#/" + route + "']").waitFor({ state: "attached" });
+    await p.locator("h1").waitFor();
+    await snap("compact-" + route);
+  }
   assert.deepEqual(errors, []);
 });
