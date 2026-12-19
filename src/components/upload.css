@@ -1,0 +1,48 @@
+.drop {
+  display: grid;
+  gap: 8px;
+  justify-items: center;
+  border: 1px dashed #7a5c50;
+  border-radius: 8px;
+  padding: 36px 18px;
+  background: #1b1614;
+  overflow-wrap: anywhere;
+}
+.drop > * {
+  pointer-events: none;
+}
+.drop svg {
+  color: var(--hot);
+  margin-bottom: 10px;
+  transition: translate 0.35s;
+}
+.drop span {
+  font-size: 13px;
+  color: var(--muted);
+}
+.drop strong {
+  font-weight: 550;
+  font-size: 17px;
+}
+.drop:hover,
+.drop.over {
+  background: #30201b;
+  border-color: var(--hot);
+}
+.drop:hover svg,
+.drop.over svg {
+  translate: 0 -5px;
+}
+.paper-art {
+  display: grid;
+  place-items: center;
+  min-height: 185px;
+  background: radial-gradient(#4a4644 0.8px, transparent 1px) 0 0/14px 14px;
+  mask-image: radial-gradient(ellipse closest-side, black 45%, transparent);
+  color: var(--soft);
+}
+.paper-art svg {
+  background: var(--surface);
+  rotate: 10deg;
+  box-shadow: -10px 10px 0 #302722;
+}
