@@ -160,7 +160,7 @@
   font-size: 13px;
   font-weight: 500;
 }
-.workspace :is(input:not([type="checkbox"]), textarea, select) {
+.workspace :is(input:not([type="checkbox"], [hidden]), textarea, select) {
   display: block;
   min-width: 0;
   width: 100%;

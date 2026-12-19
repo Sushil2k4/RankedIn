@@ -72,6 +72,7 @@ export default function UploadView({ onCandidateAdded }: { onCandidateAdded: (pe
         <section className="stack">
           <input
             type="file"
+            aria-label="Resume file"
             hidden
             ref={input}
             accept=".txt,text/plain"

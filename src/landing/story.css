@@ -19,7 +19,7 @@
   max-width: 17em;
   margin: 46px 0;
 }
-.story em {
+.landing .story em {
   color: #a83612;
 }
 .landing :is(.story, .method, .award) p {

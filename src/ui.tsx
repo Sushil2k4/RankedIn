@@ -74,7 +74,7 @@ export function Count({ value }: { value: number }) {
     let id = 0;
     const start = performance.now();
     function update(now: number) {
-      const k = Math.min(1, Math.max(0, (now - start) / 520));
+      const k = Math.min(1, Math.max(0, (now - start) / 320));
       set(k === 1 ? value : Math.floor(value * (1 - (1 - k) ** 3)));
       if (k < 1) id = requestAnimationFrame(update);
     }
