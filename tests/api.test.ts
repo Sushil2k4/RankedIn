@@ -10,6 +10,7 @@ test("synthetic hiring workflow with isolated storage and offline parsing", asyn
   const dir = mkdtempSync(join(tmpdir(), "rankedin-"));
   process.chdir(dir);
   delete process.env.GEMINI_API_KEY;
+  process.env.RANKEDIN_DATA_DIR = join(dir, "test-only");
   t.after(() => {
     process.chdir(cwd);
     rmSync(dir, { recursive: true, force: true });

@@ -13,8 +13,6 @@ import dotenv from "dotenv";
 dotenv.config();
 
 const app = express();
-const PORT = 3000;
-
 app.use(express.json());
 
 // Initialize Gemini API client if key exists
@@ -49,13 +47,13 @@ interface JobData {
   preferred_education: string;
 }
 
-const CANDIDATES_FILE = path.join(process.cwd(), "data/candidates.csv");
-const JOBS_FILE = path.join(process.cwd(), "data/jobs.csv");
-const RANKINGS_FILE = path.join(process.cwd(), "data/rankings.json");
+const dataDir = path.resolve(process.env.RANKEDIN_DATA_DIR || "data");
+const CANDIDATES_FILE = path.join(dataDir, "candidates.csv");
+const JOBS_FILE = path.join(dataDir, "jobs.csv");
+const RANKINGS_FILE = path.join(dataDir, "rankings.json");
 
 // Helper to ensure data dir exists
 function ensureDataDir() {
-  const dataDir = path.join(process.cwd(), "data");
   if (!fs.existsSync(dataDir)) {
     try {
       fs.mkdirSync(dataDir, { recursive: true });

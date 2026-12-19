@@ -16,6 +16,7 @@ test("production client against a disposable local API", async (t) => {
   const temp = mkdtempSync(join(tmpdir(), "rankedin-ui-"));
   process.chdir(temp);
   delete process.env.GEMINI_API_KEY;
+  process.env.RANKEDIN_DATA_DIR = join(temp, "test-only");
   t.after(() => {
     process.chdir(cwd);
     rmSync(temp, { recursive: true, force: true });
