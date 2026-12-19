@@ -294,3 +294,18 @@
     padding: 17px;
   }
 }
+
+@media (max-width: 480px) {
+  .workspace .filters label {
+    flex-basis: 100%;
+  }
+  .workspace :is(input:not([type="checkbox"], [hidden]), textarea, select) {
+    font-size: 16px;
+  }
+  .workspace aside {
+    scrollbar-gutter: auto;
+  }
+  .workspace :is(input, textarea, select, button, a) {
+    scroll-margin-top: 90px;
+  }
+}
