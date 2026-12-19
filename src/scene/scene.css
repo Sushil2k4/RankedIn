@@ -10,6 +10,10 @@
     radial-gradient(ellipse closest-side, #21202088, transparent);
   mask-image: radial-gradient(ellipse closest-side, black 78%, transparent);
 }
+.sculpture img {
+  mix-blend-mode: screen;
+}
+.sculpture img,
 .sculpture canvas {
   position: absolute;
   width: 100%;
