@@ -6,6 +6,7 @@ attribute vec4 seed;
 attribute float dust;
 uniform float t,scroll,scale;
 uniform vec2 cursor;
+uniform float activePointer;
 uniform vec2 shape;
 varying vec3 tint;
 varying float flare;
@@ -28,14 +29,14 @@ void main(){
  float depth=1.-p.z*.129;
  vec2 uv=p.xy*(.55+.14*scroll)/depth;
  vec2 delta=uv-cursor;
- float nearMouse=exp(-dot(delta,delta)*35.);
+ float nearMouse=activePointer*exp(-dot(delta,delta)*35.);
  uv+=delta*nearMouse*.48;
  gl_Position=vec4(uv*depth,p.z*.15,depth);
  float orange=1.-smoothstep(.32,.51,abs(l));
  orange=mix(orange,1.-orange,.94*nearMouse);
  float ribbon=pow(max(0.,cos(9.*wave+u*2.-t*.25)),8.);
- float light=(.35+.29*(p.z+1.)+.46*ribbon)*b;
- tint=mix(vec3(.97,.94,.88),vec3(1.45,.235,.038),orange)*light;
+ float light=(.44+.29*(p.z+1.)+.46*ribbon)*b;
+ tint=mix(vec3(.97,.94,.88),vec3(1.64,.285,.046),orange)*light;
  flare=smoothstep(1.08,1.4,b)*dust;
  gl_PointSize=scale*(1.33+.92*b+flare*6.+nearMouse*.75)/depth;
 }`;
@@ -88,6 +89,7 @@ export function render(canvas: HTMLCanvasElement, controls: Controls, ready: (ok
   gl.enable(gl.BLEND);
   gl.blendFunc(gl.ONE, gl.ONE);
   const uniform = (key: string) => gl.getUniformLocation(program, key);
+  const pointer = uniform("activePointer");
   const time = uniform("t"),
     mouse = uniform("cursor"),
     size = uniform("scale"),
@@ -141,7 +143,8 @@ export function render(canvas: HTMLCanvasElement, controls: Controls, ready: (ok
     bars += ((controls.mode === 2 ? 1 : 0) - bars) * ease;
     gl.clear(gl.COLOR_BUFFER_BIT);
     gl.uniform1f(time, t);
-    gl.uniform2f(mouse, hover ? x : 0, hover ? y : 1.6);
+    gl.uniform2f(mouse, x, y);
+    gl.uniform1f(pointer, hover ? 1 : 0);
     gl.uniform1f(progress, scroll);
     gl.uniform2f(shape, orb, bars);
     gl.drawArrays(gl.POINTS, 0, data.length / 5);

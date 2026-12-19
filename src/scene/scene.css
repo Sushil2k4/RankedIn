@@ -1,12 +1,12 @@
 .sculpture {
   position: absolute;
-  width: min(62vw, 102svh);
+  width: min(54vw, 96svh);
   aspect-ratio: 1;
-  left: 74%;
+  left: 76%;
   top: 50%;
   transform: translate(-50%, -50%);
   background:
-    radial-gradient(ellipse 41% 16% at 52% 50%, #ff460f25, transparent 88%),
+    radial-gradient(ellipse 41% 16% at 52% 50%, #ff460f3c, transparent 88%),
     radial-gradient(ellipse closest-side, #21202088, transparent);
   mask-image: radial-gradient(ellipse closest-side, black 78%, transparent);
 }
@@ -52,10 +52,10 @@
   height: 36px;
   width: 36px;
 }
-@media (max-width: 800px) {
+@media (max-width: 900px) {
   .sculpture {
     position: relative;
-    width: min(125vw, 620px);
+    width: min(112vw, 590px);
     left: 50%;
     top: auto;
     transform: translateX(-50%);

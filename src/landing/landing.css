@@ -98,7 +98,7 @@
 }
 .hero h1 {
   font-weight: 500;
-  font-size: clamp(56px, 7.14vw, 158px);
+  font-size: clamp(56px, 6.89vw, 158px);
   letter-spacing: -0.078em;
   line-height: 1.03;
   margin: 31px 0 25px;
@@ -197,7 +197,7 @@
     gap: 10px;
   }
 }
-@media (max-width: 800px) {
+@media (max-width: 900px) {
   .mast {
     height: 76px;
     gap: 16px;
@@ -248,7 +248,7 @@
     padding: 123px 0 0;
   }
   .hero h1 {
-    font-size: min(13.3vw, 90px);
+    font-size: min(12.65vw, 90px);
     margin: 22px 0 19px;
   }
   .intro p {
