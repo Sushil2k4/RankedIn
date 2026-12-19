@@ -1,6 +1,6 @@
 {
   "name": "RankedIn",
-  "description": "AI-Powered Resume Ranking & Job Matching Engine with dark glassmorphic talent analytics.",
+  "description": "Intelligence in Motion. Rank resumes against structured job criteria, compare candidates and explore skill gaps with optional Gemini support.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }
