@@ -85,7 +85,9 @@ function loadCandidates(): CandidateData[] {
 
       for (let j = 0; j < line.length; j++) {
         const char = line[j];
-        if (char === '"' || char === "'") {
+        if (char === '"' && insideQuote && line[j + 1] === '"') {
+          currentVal += line[++j];
+        } else if (char === '"') {
           insideQuote = !insideQuote;
         } else if (char === ',' && !insideQuote) {
           values.push(currentVal.trim());
@@ -141,7 +143,9 @@ function loadJobs(): JobData[] {
 
       for (let j = 0; j < line.length; j++) {
         const char = line[j];
-        if (char === '"' || char === "'") {
+        if (char === '"' && insideQuote && line[j + 1] === '"') {
+          currentVal += line[++j];
+        } else if (char === '"') {
           insideQuote = !insideQuote;
         } else if (char === ',' && !insideQuote) {
           values.push(currentVal.trim());
@@ -190,7 +194,7 @@ function saveCandidates(candidates: CandidateData[]) {
     }).join("\n");
     fs.writeFileSync(CANDIDATES_FILE, header + rows, "utf-8");
   } catch (err) {
-    console.error("Failed to write candidates CSV on server:", err);
+    throw new Error("Cannot save candidates.");
   }
 }
 
@@ -209,7 +213,7 @@ function saveJobs(jobs: JobData[]) {
     }).join("\n");
     fs.writeFileSync(JOBS_FILE, header + rows, "utf-8");
   } catch (err) {
-    console.error("Failed to write jobs CSV on server:", err);
+    throw new Error("Cannot save jobs.");
   }
 }
 
@@ -330,11 +334,11 @@ function fallbackRegexParser(text: string): Omit<CandidateData, "candidate_id"> 
   });
 
   // 3. Extract Education
-  let education = "B.S. in Computer Science";
+  let education = "Unknown";
   const eduKeywords = ["B.S.", "Bachelor", "B.Tech", "M.S.", "Master", "M.Tech", "PhD", "Ph.D.", "B.A.", "M.B.A.", "High School"];
   const eduLines = lines.filter(l => eduKeywords.some(k => l.toLowerCase().includes(k.toLowerCase())) || l.toLowerCase().includes("university") || l.toLowerCase().includes("college"));
   if (eduLines.length > 0) {
-    for (const landmark of ["PhD", "Ph.D.", "Master", "M.S.", "M.B.A.", "Bachelor", "B.S."]) {
+    for (const landmark of ["PhD", "Ph.D.", "Master", "M.S.", "M.B.A.", "M.Tech", "Bachelor", "B.S.", "B.Tech", "B.A.", "High School"]) {
       const matchLine = eduLines.find(el => el.toLowerCase().includes(landmark.toLowerCase()));
       if (matchLine) {
         let clean = matchLine;
@@ -352,12 +356,12 @@ function fallbackRegexParser(text: string): Omit<CandidateData, "candidate_id"> 
     experience = parseFloat(expMatch[1]) || 0.0;
   } else {
     // try counting dates
-    const dateMatches = Array.from(text.matchAll(/\b(20\d{2})\s*[-–—]\s*(20\d|Present)\b/ig));
+    const dateMatches = Array.from(text.matchAll(/\b(20\d{2})\s*[-–—]\s*(20\d{2}|Present)\b/ig));
     let yrsSum = 0;
     dateMatches.forEach(m => {
       const start = parseInt(m[1]);
       const endStr = m[2].toLowerCase();
-      const end = endStr === "present" ? 2026 : (parseInt(endStr) || 2026);
+      const end = endStr === "present" ? new Date().getFullYear() : parseInt(endStr);
       yrsSum += Math.max(0, end - start);
     });
     if (yrsSum > 0) {
@@ -428,7 +432,11 @@ app.post("/api/candidates", (req, res) => {
   };
 
   list.push(newCand);
-  saveCandidates(list);
+  try {
+    saveCandidates(list);
+  } catch {
+    return res.status(500).json({ error: "Could not save this profile. Check server storage permissions." });
+  }
   res.json({ success: true, candidate: newCand });
 });
 
@@ -458,7 +466,11 @@ app.post("/api/jobs", (req, res) => {
   };
 
   list.push(newJob);
-  saveJobs(list);
+  try {
+    saveJobs(list);
+  } catch {
+    return res.status(500).json({ error: "Could not save this job. Check server storage permissions." });
+  }
   res.json({ success: true, job: newJob });
 });
 
@@ -711,7 +723,7 @@ app.post("/api/parse-resume", async (req, res) => {
         const candidate: CandidateData = {
           candidate_id: tempId,
           name: payload.name || "AI Candidate",
-          education: payload.education || "B.S. in Software Engineering",
+          education: payload.education || "Unknown",
           skills: Array.isArray(payload.skills) ? payload.skills : [],
           experience: isNaN(parseFloat(payload.experience)) ? 0.0 : parseFloat(payload.experience),
           certifications: Array.isArray(payload.certifications) ? payload.certifications : []
@@ -719,7 +731,7 @@ app.post("/api/parse-resume", async (req, res) => {
         return res.json({ success: true, method: "Gemini AI Parser", candidate });
       }
     } catch (err: any) {
-      console.warn("Gemini parsing failed, falling back to local Python-mirrored Regex parser. Error:", err.message);
+      console.warn("Gemini unavailable. Using the offline parser.");
     }
   }
 
