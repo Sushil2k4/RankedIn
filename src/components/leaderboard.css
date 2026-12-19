@@ -152,3 +152,19 @@
     font-size: 12px;
   }
 }
+
+.board-grid > button.full-row {
+  grid-column: 1/-1;
+  text-align: left;
+}
+.full-row svg {
+  justify-self: center;
+  transition: rotate 0.25s;
+}
+.full-row[aria-expanded="true"] svg {
+  rotate: 180deg;
+}
+.board-grid input[type="checkbox"] {
+  width: 21px;
+  height: 21px;
+}

@@ -65,7 +65,11 @@ export function Leaderboard({
         return (
           <div key={id} className="board-item">
             <div className="board-grid">
-              <button aria-expanded={expanded} onClick={() => show(expanded ? "" : id)}>
+              <button
+                className={toggle ? "" : "full-row"}
+                aria-expanded={expanded}
+                onClick={() => show(expanded ? "" : id)}
+              >
                 <span className="position">{String(row.rank).padStart(2, "0")}</span>
                 <span className="ident">
                   <strong>{row.name}</strong>
@@ -80,9 +84,10 @@ export function Leaderboard({
                   <Count value={d.score} />
                   <Bar value={d.score} />
                 </span>
+                {!toggle && <ChevronDown aria-hidden="true" size={16} />}
               </button>
-              <div>
-                {toggle ? (
+              {toggle && (
+                <div>
                   <input
                     type="checkbox"
                     aria-label={"Compare " + row.name}
@@ -90,10 +95,8 @@ export function Leaderboard({
                     disabled={!selected.includes(id) && selected.length === 2}
                     onChange={() => toggle(id)}
                   />
-                ) : (
-                  <ChevronDown aria-hidden="true" size={16} />
-                )}
-              </div>
+                </div>
+              )}
             </div>
             {expanded && <Breakdown row={row} job={job} />}
           </div>

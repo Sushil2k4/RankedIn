@@ -30,7 +30,7 @@ export default function CandidatesView({
             ? "Bachelor"
             : "Other";
       return (
-        (!exp || exp === (n < 2 ? "Junior" : n < 5 ? "Mid-level" : "Senior")) &&
+        (!exp || exp === (n <= 2 ? "Junior" : n < 6 ? "Mid-level" : "Senior")) &&
         (!edu || level === edu) &&
         [c.name, c.candidate_id, c.education, ...c.skills, ...c.certifications]
           .join(" ")
@@ -95,9 +95,9 @@ export default function CandidatesView({
           Experience
           <select value={exp} onChange={(e) => years(e.target.value)}>
             <option value="">All levels</option>
-            <option value="Junior">Under 2 years</option>
-            <option value="Mid-level">2 to under 5</option>
-            <option value="Senior">5+ years</option>
+            <option value="Junior">Up to 2 years</option>
+            <option value="Mid-level">Over 2, under 6</option>
+            <option value="Senior">6+ years</option>
           </select>
         </label>
         <label>

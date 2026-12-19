@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Columns2 } from "lucide-react";
 import { param, params, useRemote } from "../api";
 import { Heading, Notice, Missing, Empty, Picker } from "../ui";
@@ -27,6 +27,14 @@ export default function RankingView({ jobs }: { jobs: Job[] }) {
           ? a.name.localeCompare(b.name)
           : b.experience - a.experience,
     );
+  const sideBySide = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (ids.length === 2)
+      sideBySide.current?.scrollIntoView({
+        block: "start",
+        behavior: matchMedia("(prefers-reduced-motion:reduce)").matches ? "instant" : "smooth",
+      });
+  }, [ids]);
   const compare = pool.filter((r) => ids.includes(r.candidate_id));
   return (
     <>
@@ -104,7 +112,7 @@ export default function RankingView({ jobs }: { jobs: Job[] }) {
                   </div>
                 </div>
                 {compare.length === 2 && (
-                  <div className="compare">
+                  <div className="compare" ref={sideBySide} style={{ scrollMarginTop: 130 }}>
                     {compare.map((row) => (
                       <article key={row.candidate_id}>
                         <header>

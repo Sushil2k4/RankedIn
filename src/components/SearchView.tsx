@@ -47,7 +47,9 @@ export default function SearchView() {
       <Notice {...results} />
       {results.data ? (
         <>
-          <h2 style={{ marginBlock: 28 }}>{results.data.length} results</h2>
+          <h2 style={{ marginBlock: 28 }}>
+            {results.data.length} {results.data.length === 1 ? "result" : "results"}
+          </h2>
           <People items={results.data} />
         </>
       ) : (
