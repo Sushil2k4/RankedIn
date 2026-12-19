@@ -1,5 +1,6 @@
 import { lazy, Suspense, useState, useEffect } from "react";
 import { ArrowUpRight, ArrowDown, Menu, X } from "lucide-react";
+import Story from "./Story";
 import Brand from "../Brand";
 import "./landing.css";
 const Scene = lazy(() => import("../scene/Scene"));
@@ -33,7 +34,21 @@ export default function Landing() {
     };
   }, []);
   return (
-    <div className="landing">
+    <div
+      className="landing"
+      onClick={(e) => {
+        const link = (e.target as HTMLElement).closest<HTMLAnchorElement>("a");
+        if (!link || e.metaKey || e.ctrlKey || link.hash.startsWith("#/")) return;
+        const target = document.getElementById(link.hash.slice(1));
+        if (!target) return;
+        e.preventDefault();
+        target.scrollIntoView({
+          behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth",
+        });
+        target.tabIndex = -1;
+        target.focus({ preventScroll: true });
+      }}
+    >
       <header className="mast">
         <Brand />
         <nav id="chapters" aria-label="Page sections" className={open ? "open" : ""}>
@@ -113,6 +128,7 @@ export default function Landing() {
             <Scene />
           </Suspense>
         </section>
+        <Story />
       </main>
     </div>
   );
