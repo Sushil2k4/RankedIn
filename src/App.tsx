@@ -121,9 +121,7 @@ export default function App() {
             ) : (
               <>
                 {waiting && route !== "about" && <Notice {...waiting} />}
-                {route === "home" && (
-                  <Home analytics={stats.data || null} setView={(v) => (location.hash = "/" + v)} />
-                )}
+                {route === "home" && <Home analytics={stats.data || null} jobs={jobs} />}
                 {route === "upload" && <Upload onCandidateAdded={refresh} />}
                 {route === "candidates" && <Candidates candidates={candidates} onAddCandidate={refresh} />}
                 {route === "jobs" && <Jobs jobs={jobs} onAddJob={refresh} />}
