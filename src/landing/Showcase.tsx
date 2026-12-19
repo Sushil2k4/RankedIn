@@ -1,7 +1,7 @@
 import type { RankedCandidate } from "../types";
 import { Leaderboard } from "../components/Leaderboard";
 
-// Fixed synthetic inputs checked against /api/rank in the integration suite.
+// Illustrative scores for the displayed two-skill role, isolated from the user's workspace.
 const examples: [string, number, string[], number, number, number, number][] = [
   ["Example A", 5, ["Python", "React"], 100, 70, 20, 10],
   ["Example B", 4, ["Python"], 65, 35, 20, 10],

@@ -44,7 +44,7 @@
   align-items: center;
   gap: 8px;
 }
-.scene-controls span {
+.scene-controls > span {
   color: var(--muted);
   margin-right: 16px;
 }
@@ -52,7 +52,12 @@
   color: var(--hot);
   font-weight: inherit;
 }
-.scene-controls button {
+.scene-controls .link {
+  width: auto;
+  white-space: nowrap;
+  min-height: 42px;
+}
+.scene-controls .icon {
   height: 36px;
   width: 36px;
 }

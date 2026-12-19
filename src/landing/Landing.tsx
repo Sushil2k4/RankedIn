@@ -21,7 +21,7 @@ export default function Landing() {
       setCurrent(visible.at(-1)?.[0] || "overview");
     };
     const close = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
+      if (event.key === "Escape" && document.getElementById("chapters")?.classList.contains("open")) {
         setOpen(false);
         document.getElementById("menu")?.focus();
       }

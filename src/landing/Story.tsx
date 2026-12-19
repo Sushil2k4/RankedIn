@@ -84,15 +84,25 @@ export default function Story() {
     [factor, setFactor] = useState(0);
   const list = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    const io = new IntersectionObserver(
-      (entries) => {
-        for (const e of entries)
-          if (e.isIntersecting) setStep(Number((e.target as HTMLElement).dataset.step));
-      },
-      { rootMargin: "-40% 0px -40% 0px" },
-    );
-    Array.from(list.current!.children).forEach((child) => io.observe(child));
-    return () => io.disconnect();
+    let io: IntersectionObserver;
+    const observe = () => {
+      io?.disconnect();
+      const margin = Math.floor(innerHeight * 0.49);
+      io = new IntersectionObserver(
+        (entries) => {
+          for (const e of entries)
+            if (e.isIntersecting) setStep(Number((e.target as HTMLElement).dataset.step));
+        },
+        { rootMargin: "-" + margin + "px 0px" },
+      );
+      Array.from(list.current!.children).forEach((child) => io.observe(child));
+    };
+    observe();
+    window.addEventListener("resize", observe);
+    return () => {
+      io.disconnect();
+      window.removeEventListener("resize", observe);
+    };
   }, []);
   return (
     <>
