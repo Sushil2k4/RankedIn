@@ -98,6 +98,8 @@ test("synthetic hiring workflow with isolated storage and offline parsing", asyn
   assert.equal((await api("recommender?candidate_id=A"))[0].score, 50);
   const gap = await api("skill-gap?" + pair);
   assert.deepEqual(gap.missing_skills, ["React"]);
+  await api("skill-gap?"+pair,{generate:true},503);
+  assert.deepEqual(await api("skill-gap?candidate_id=C&job_id=J",{generate:true}),{courses:[]});
   assert.match(gap.learning_recommendations[0], /React/);
   assert.equal(
     (await api("resume-score?candidate_id=A")).breakdown.experience,
