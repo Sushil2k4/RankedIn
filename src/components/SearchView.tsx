@@ -160,7 +160,7 @@ export default function SearchView() {
                 {results.map((cand) => (
                   <motion.div
                     key={cand.candidate_id}
-                    layoutProps
+                    layout
                     className="p-5 rounded-xl glass-card border border-white/5 space-y-4 flex flex-col justify-between"
                     id={`search-result-${cand.candidate_id}`}
                   >
