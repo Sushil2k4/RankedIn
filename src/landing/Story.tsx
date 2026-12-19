@@ -1,3 +1,4 @@
+import Showcase from "./Showcase";
 import { useEffect, useRef, useState } from "react";
 import { ArrowUpRight } from "lucide-react";
 import "./story.css";
@@ -155,6 +156,7 @@ export default function Story() {
           <p aria-live="polite">{weights[factor][2]}</p>
         </div>
       </section>
+      <Showcase />
       <section className="award" id="about">
         <div className="tag">03 / Recognition</div>
         <div className="prize">
