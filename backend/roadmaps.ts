@@ -1,3 +1,4 @@
+import { examples } from "./examples.js";
 import { createHash } from "node:crypto";
 import type { GoogleGenAI } from "@google/genai";
 import { ApiError, identifier } from "./records.js";
@@ -11,8 +12,14 @@ import type { MatchDetails } from "../src/types";
 
 type Pair = { candidate_id: string; job_id: string; title: string; match: MatchDetails };
 export function samplePlan(pair: Pair, prefs = preferences()): Roadmap {
+  const outline = guide(pair.match, prefs);
+  const [project, ...steps] = examples[pair.job_id];
+  outline.project = project;
+  outline.timeline.forEach((week, i) => {
+    week.milestone = steps[i] || "Deliver the project with a brief demonstration and a test report.";
+  });
   return {
-    ...materialize({ ...pair, prefs, outline: guide(pair.match, prefs), source: "Illustrative demo" }),
+    ...materialize({ ...pair, prefs, outline, source: "Illustrative demo" }),
     completed: [],
   };
 }
