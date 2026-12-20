@@ -74,7 +74,7 @@ export default function WorkspaceSetup({ status, refresh }: { status: Setup; ref
     <section className="setup stack">
       <span className="tag hot">01 / Your private workspace</span>
       <h1>
-        Where would you <em>begin?</em>
+        Where will you <em>begin?</em>
       </h1>
       <p>
         Only you can see these records. Choose a starting point and change it later in Workspace settings.

@@ -17,7 +17,13 @@
   transition:
     transform 0.25s,
     border-color 0.25s;
-  animation: enter 0.65s both;
+  animation: arrive 0.55s backwards;
+}
+@keyframes arrive {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
 }
 .setup .choice:first-child {
   background: linear-gradient(140deg, #321e15, var(--surface) 65%);
