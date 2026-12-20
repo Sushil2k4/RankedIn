@@ -41,6 +41,16 @@ test("Express and PostgreSQL with simulated identities and offline parsing", asy
     for (const method of ["POST", "DELETE", "PUT"])
       assert.equal((await fetch(base + "demo/" + path, { method })).status, 405);
   }
+  for (const path of ["candidates/A","jobs/J"]) {
+    for(const method of ["PUT","DELETE"]) assert.equal((await fetch(base+path,{method})).status,401);
+  }
+  // Private endpoints never infer a user from cookies, URL fields, or request metadata.
+  const noSession=await fetch(base+"candidates?owner_id=A",{
+    headers:{Cookie:"__session=test.A.session","X-User-Id":"A"}
+  });
+  assert.equal(noSession.status,401);
+  assert.match(noSession.headers.get("cache-control"),/no-store/);
+  assert.equal(noSession.headers.has("access-control-allow-origin"),false);
   await api("candidates", undefined, 401, "invalid");
   await api("parse-resume", { text: "x".repeat(105000) }, 413);
   assert.equal((await fetch(base + "jobs", { headers: { origin: "https://other.invalid" } })).status, 403);
@@ -119,7 +129,14 @@ test("Express and PostgreSQL with simulated identities and offline parsing", asy
   assert.equal((await api("resume-score?candidate_id=A")).breakdown.experience, 10);
   assert.equal((await api("demo/candidates")).length, 5);
   assert.deepEqual(await api("candidates", undefined, 200, "B"), []);
-  await api("match?" + pair, undefined, 404, "B");
+  for(const path of ["match?"+pair,"rank?job_id=J","resume-score?candidate_id=A","recommender?candidate_id=A","skill-gap?"+pair]) {
+    await api(path,undefined,404,"B");
+  }
+  await api("skill-gap?"+pair,{generate:true},404,"B");
+  await api("candidates/A",{...profile,candidate_id:"B"},400,"A","PUT");
+  assert.deepEqual(await api("search?skill=Python&owner_id=A",undefined,200,"B"),[]);
+  assert.equal((await api("analytics",undefined,200,"B")).total_candidates,0);
+  assert.equal((await api("demo/analytics")).total_candidates,5);
   for (const [path, row] of [
     ["jobs/J", job],
     ["candidates/A", profile],

@@ -36,10 +36,16 @@ test("Clerk SDK verifies locally signed fixtures and rejects expired, malformed,
   for (const fields of [
     { exp: now - 60 },
     { azp: "https://foreign.invalid" },
+    { azp: undefined },
+    { nbf: now + 60 },
     { iss: "https://other.invalid" },
     { sid: null },
   ])
     await assert.rejects(verify(token(fields)), { status: 401 });
+  const signed=token({});
+  const parts=signed.split(".");
+  parts[1]=encode({sub:"user_other",exp:now+60});
+  await assert.rejects(verify(parts.join(".")),{status:401});
   await assert.rejects(verify("bad.bad.bad"), { status: 401 });
   await assert.rejects(verify(token({ role: "anon" })), { status: 403 });
 });
