@@ -15,14 +15,22 @@ npm run dev
 
 Open [the landing page](http://127.0.0.1:3000/) or [the workspace](http://127.0.0.1:3000/#/home). The Express server runs Vite middleware and the API together. Running Vite by itself will leave the API unavailable.
 
-**Data choice** — Without an override the app uses the repository's original `data/` directory. For a fresh, ignored dataset, copy `.env.example` to `.env` before starting. On PowerShell use `Copy-Item .env.example .env` if you don't already have an environment file. Keep real candidate information out of Git. Ranking a role updates a snapshot even when you don't add records.
+Select **Explore Demo** or open the [read-only demo](http://127.0.0.1:3000/demo#/home). Its five synthetic candidates and three jobs are independent of your accounts and need no keys. The private workspace requires Clerk and a migrated Supabase project.
 
-| Setting | Behavior |
+## Connect the private workspace
+
+Follow the [dashboard and deployment guide](docs/SETUP.md). In the repository root, copy `.env.example` to `.env` only if the file does not exist. Restart the server after editing. Keep credentials, test tokens and resumes out of Git.
+
+| Setting | Scope and purpose |
 | --- | --- |
-| `GEMINI_API_KEY` | Optional, server only. Enables remote text extraction and on-demand course generation. Leave blank for offline operation. |
-| `RANKEDIN_DATA_DIR` | Optional Express storage directory. The example uses `.local-data`. Omit to share `data/` with the Python CLI. |
-| `HOST` and `PORT` | Default to `127.0.0.1` and `3000`. |
-| `DISABLE_HMR` | Set to `true` to disable development hot reload. |
+| `VITE_CLERK_PUBLISHABLE_KEY` | Public Clerk development key, compiled into Vite |
+| `CLERK_SECRET_KEY` | Server only, Clerk verification |
+| `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` | Express connects to the existing Data API with the user's signed session |
+| `APP_ORIGINS` | Server only, comma-separated exact origins for browser and session checks |
+| `GEMINI_API_KEY` | Server only, optional for heuristic extraction and necessary for AI features |
+| `HOST`, `PORT`, `DISABLE_HMR` | Local server and Vite settings |
+
+The application does not use a Supabase secret, service role, database password or second login. For synthetic or legacy data see [import instructions](docs/SETUP.md#data-import).
 
 ## Try a complete review
 
@@ -44,13 +52,13 @@ npm run test:browser
 npm start
 ```
 
-The browser suite expects installed Google Chrome. Set `CHROME_CHANNEL=msedge` for an installed Edge channel. Set `SCREENSHOTS` to an existing absolute folder to retain synthetic captures. Tests run against isolated temporary storage with the provider key removed. `npm start` serves the built client and API. Run `node scripts/poster.mjs` only when regenerating the procedural WebP fallbacks.
+The browser suite expects installed Google Chrome. Set `CHROME_CHANNEL=msedge` for an installed Edge channel. Set `SCREENSHOTS` to an existing absolute folder to retain synthetic captures. The suite serves the production public client and a separate temporary build with a simulated Clerk session, local PostgreSQL and no Gemini calls. `npm start` serves the built client and API. Run `node scripts/poster.mjs` only when regenerating the procedural WebP fallbacks.
 
 The separate Python CLI remains available with `python -m pip install numpy pandas` and `python app.py`. It always reads and writes `data/` relative to its working directory.
 
 ## Before using real records
 
-Keep this app on a trusted local machine. The inherited Express API has no sign-in, tenant isolation or provider quota controls. CSV storage needs a writable filesystem and a single writer. A read-only or ephemeral serverless runtime cannot provide durable edits. Add access controls, durable storage, retention rules and appropriate provider consent before processing private records or sharing a hosted instance. With a key configured, extraction sends the submitted resume text to Gemini. Verify every extracted fact and course suggestion. Scores are review aids and should never be the sole basis for a hiring decision.
+Use synthetic data until you verify access control and define a retention and deletion policy. Gemini receives submitted text during configured extraction and only missing skill labels for requested courses. Obtain permission first. Review every extraction and recommendation. Scores should never be the sole basis for hiring. A Clerk account deletion does not automatically remove application data. See [security and operations](docs/DOCUMENTATION.md#operations).
 
 ## Team
 

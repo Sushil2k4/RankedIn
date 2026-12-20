@@ -1,6 +1,8 @@
 # RankedIn documentation
 
 - [Setup, usage and credits](../README.md)
+- [Cloud setup and migration](SETUP.md)
+- [Implementation and verification status](PROGRESS.md)
 - [Technical guide and API reference](DOCUMENTATION.md)
 - [Redesign baseline, verification and file inventory](REDESIGN.md)
 
