@@ -11,7 +11,7 @@ async function startServer() {
     const vite = await createServer({ server: { middlewareMode: true }, appType: "spa" });
     app.use(vite.middlewares);
   } else {
-    // Only serve the client assets. The server bundle and its source map share dist.
+    // Only serve the client assets. The server bundle is outside dist.
     const dist = path.resolve("dist");
     app.use("/assets", express.static(path.join(dist, "assets"), { immutable: true, maxAge: "1y" }));
     app.get(["/mark.svg", "/layers-640.webp", "/layers-1100.webp"], (req, res) =>

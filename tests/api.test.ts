@@ -1,41 +1,37 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { mkdtempSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
 import { once } from "node:events";
+import { localDatabase } from "./local";
 
-test("synthetic hiring workflow with isolated storage and offline parsing", async (t) => {
-  const cwd = process.cwd();
-  const dir = mkdtempSync(join(tmpdir(), "rankedin-"));
-  process.chdir(dir);
-  delete process.env.GEMINI_API_KEY;
-  process.env.RANKEDIN_DATA_DIR = join(dir, "test-only");
-  t.after(() => {
-    process.chdir(cwd);
-    rmSync(dir, { recursive: true, force: true });
-  });
-  const { default: app } = await import("../api/index.ts");
-  const server = app.listen(0, "127.0.0.1");
+test("Express and PostgreSQL with simulated identities and offline parsing", async (t) => {
+  const {db,app} = await localDatabase();
+  t.after(()=>db.close());
+  const server = app().listen(0, "127.0.0.1");
   await once(server, "listening");
   t.after(() => server.close());
   const address = server.address();
   assert.ok(address && typeof address !== "string");
   const port = address.port;
-  async function api(path: string, body?: unknown, status = 200) {
-    const response = await fetch(
-      "http://127.0.0.1:" + port + "/api/" + path,
-      body
-        ? {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(body),
-          }
-        : {},
-    );
+  const base = "http://127.0.0.1:" + port + "/api/";
+  async function api(path: string, body?: unknown, status = 200, user = "A", method=body?"POST":"GET") {
+    const response = await fetch(base + path, {
+      method,
+      headers: { "Content-Type": "application/json", Authorization:"Bearer test."+user+".session" },
+      body: JSON.stringify(body),
+    });
     assert.equal(response.status, status, path);
     return response.json();
   }
+  for (const path of ["candidates","jobs","match","rank","analytics","resume-score","search","skill-gap","recommender","parse-resume"]) {
+    for (const method of ["GET","POST","PUT","DELETE"]) assert.equal((await fetch(base+path,{method})).status,401);
+  }
+  for (const path of ["candidates","jobs","parse-resume","skill-gap"]) {
+    for(const method of ["POST","DELETE","PUT"]) assert.equal((await fetch(base+"demo/"+path,{method})).status,405);
+  }
+  await api("candidates",undefined,401,"invalid");
+  await api("parse-resume",{text:"x".repeat(105000)},413);
+  assert.equal((await fetch(base+"jobs",{headers:{origin:"https://other.invalid"}})).status,403);
+  assert.equal((await api("analytics")).total_candidates,0);
   assert.deepEqual(await api("candidates"), []);
   await api("parse-resume", { text: " " }, 400);
   const parsed = await api("parse-resume", {
@@ -48,13 +44,13 @@ test("synthetic hiring workflow with isolated storage and offline parsing", asyn
   assert.equal(dates.candidate.education, "Unknown");
   assert.equal(dates.candidate.experience, 4);
   const profile = { ...parsed.candidate, candidate_id: "A" };
-  await api("candidates", profile);
-  await api("candidates", profile, 400);
+  await api("candidates", profile,201);
+  await api("candidates", profile, 409);
   await api("candidates", {
     ...profile,
     candidate_id: "B",
     name: "Second Profile",
-  });
+  },201);
   await api("candidates", {
     ...profile,
     candidate_id: "C",
@@ -62,7 +58,7 @@ test("synthetic hiring workflow with isolated storage and offline parsing", asyn
     experience: 5,
     skills: ["Python", "React"],
     education: "Master",
-  });
+  },201);
   const job = {
     job_id: "J",
     title: 'Team\'s "Test", role',
@@ -70,8 +66,8 @@ test("synthetic hiring workflow with isolated storage and offline parsing", asyn
     minimum_experience: 4,
     preferred_education: "Master",
   };
-  await api("jobs", job);
-  await api("jobs", job, 400);
+  await api("jobs", job,201);
+  await api("jobs", job, 409);
   assert.deepEqual(await api("jobs"), [job]);
   await api("rank?job_id=invalid", undefined, 404);
   const result = await api("rank?job_id=J");
@@ -106,4 +102,20 @@ test("synthetic hiring workflow with isolated storage and offline parsing", asyn
     (await api("resume-score?candidate_id=A")).breakdown.experience,
     10,
   );
+  assert.equal((await api("demo/candidates")).length,5);
+  assert.deepEqual(await api("candidates",undefined,200,"B"),[]);
+  await api("match?"+pair,undefined,404,"B");
+  for (const [path,row] of [["jobs/J",job],["candidates/A",profile]] as const) {
+    await api(path,row,404,"B","PUT");
+    await api(path,undefined,404,"B","DELETE");
+    await api(path,{...row,owner_id:"B"},200,"A","PUT");
+  }
+  await api("jobs/J",{...job,title:"New role"},200,"A","PUT");
+  await api("candidates/A",{...profile,skills:["Rust"]},200,"A","PUT");
+  assert.equal((await api("search?skill=rust"))[0].candidate_id,"A");
+  assert.equal((await api("jobs"))[0].title,"New role");
+  await api("candidates/A",undefined,200,"A","DELETE");
+  await api("jobs/J",undefined,200,"A","DELETE");
+  assert.deepEqual(await api("jobs"),[]);
+  assert.equal((await api("analytics")).total_candidates,2);
 });

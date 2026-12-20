@@ -16,7 +16,7 @@ export default defineConfig({
         "**/.git/**",
         "**/data/**",
         "**/.local-data/**",
-        "**/dist/server.cjs*",
+        "**/build/**",
       ],
     },
   },
