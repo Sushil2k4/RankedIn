@@ -44,7 +44,7 @@ function Courses({ gap, path }: { gap: SkillGapAnalysis; path: string }) {
           <p>For more options, send the missing skill names to Gemini. Your server needs a configured key.</p>
           <button className="action" onClick={generate} disabled={busy}>
             <BookOpen size={17} />
-            {busy ? "Finding courses…" : "Suggest courses with Gemini"}
+            {busy ? "Finding courses…" : error ? "Retry Gemini suggestions" : "Suggest courses with Gemini"}
           </button>
           <Notice error={error} loading={busy} />
         </>

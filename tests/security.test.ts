@@ -54,10 +54,12 @@ test("mock Gemini extraction and courses, quota, redaction and Express restart",
   const local = await localDatabase();
   t.after(() => local.db.close());
   const prompts: string[] = [];
+  let providerStatus=0;
   const ai = {
     models: {
       generateContent: async ({ contents }) => {
         prompts.push(contents);
+        if(providerStatus)throw Object.assign(new Error("sensitive provider details"),{status:providerStatus});
         return {
           text: JSON.stringify(
             contents.startsWith("Suggest")
@@ -115,7 +117,15 @@ test("mock Gemini extraction and courses, quota, redaction and Express restart",
   assert.deepEqual(await (await api(path, { generate: true })).json(), { courses: ["Sample course"] });
   assert.match(prompts[1], /React/);
   assert.doesNotMatch(prompts[1], /Sample resume|Edited|SQL/);
-  for (let i = 0; i < 6; i++) await api(path, { generate: true });
+  for (const status of [429,503,500]){
+    providerStatus=status;
+    const response=await api(path,{generate:true});
+    assert.equal(response.status,status===500?502:status);
+    assert.doesNotMatch(await response.text(),/sensitive provider details/);
+  }
+  providerStatus=0;
+  assert.equal((await api(path,{generate:true})).status,200);
+  await api(path,{generate:true});
   assert.equal(prompts.length, 7);
   assert.equal((await api(path, { generate: true })).status, 429);
   assert.equal((await api("demo/" + path, { generate: true })).status, 405);
