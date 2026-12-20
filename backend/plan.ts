@@ -6,7 +6,7 @@ import {
   type Preferences,
   type Outline,
   type Snapshot,
-} from "../src/career";
+} from "../src/career.js";
 import { known, resources } from "./catalog.js";
 import { ApiError } from "./records.js";
 import type { MatchDetails } from "../src/types";
