@@ -77,3 +77,43 @@
     transition: none;
   }
 }
+
+.study {
+  margin-top: 36px;
+  animation: enter 0.4s both;
+}
+.study .tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 295px), 1fr));
+  gap: 16px;
+}
+.study .tiles .stack {
+  gap: 14px;
+}
+.study .capstone {
+  background: linear-gradient(140deg, #402015, #191716);
+}
+.study .step {
+  padding: 0 0 20px 18px;
+  border-left: 2px solid var(--hot);
+}
+.study summary {
+  cursor: pointer;
+  font-weight: 550;
+}
+.study details p {
+  margin-top: 12px;
+}
+.study a:hover {
+  text-decoration: underline;
+  color: var(--soft);
+}
+.study .tick:has(:checked) {
+  color: var(--soft);
+  border-color: #9c4728;
+}
+@media (prefers-reduced-motion: reduce) {
+  .study {
+    animation: none;
+  }
+}
