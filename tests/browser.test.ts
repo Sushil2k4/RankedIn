@@ -138,6 +138,14 @@ test("production demo and simulated Clerk workspace with isolated PostgreSQL", a
   publicBuild = false;
   await p.goto(url + "#/home");
   await p.reload();
+  await snap("setup");
+  await audit("setup");
+  await p.getByRole("button",{name:/Explore with sample data/}).click();
+  await p.getByText(/20 sample profiles/).waitFor();
+  await p.reload();
+  p.once("dialog",d=>d.accept());
+  await button("Remove Sample Data").click();
+  await button("Load sample data").waitFor();
   await link("Import resume").click();
   await p
     .locator("input[type=file]")

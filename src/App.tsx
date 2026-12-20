@@ -17,9 +17,10 @@ import {
 import { demo, useRemote } from "./api";
 import { Notice } from "./ui";
 import Brand from "./Brand";
-import type { Candidate, Job, TalentAnalytics } from "./types";
+import type { Candidate, Job, Setup, TalentAnalytics } from "./types";
 import "./workspace.css";
 
+const SetupView = lazy(() => import("./components/WorkspaceSetup"));
 const Home = lazy(() => import("./components/HomeView"));
 const Upload = lazy(() => import("./components/UploadView"));
 const Candidates = lazy(() => import("./components/CandidatesView"));
@@ -49,6 +50,7 @@ export default function App({ account }: { account?: React.ReactNode }) {
   const [route, title] = sections.find(([key]) => key === path && (!demo || key !== "upload")) || sections[0];
   const [version, set] = useState(0);
   const refresh = () => set((v) => v + 1);
+  const setup = useRemote<Setup>(demo ? "" : "setup", version);
   const people = useRemote<Candidate[]>("candidates", version);
   const roles = useRemote<Job[]>("jobs", version);
   const stats = useRemote<TalentAnalytics>(["home", "analytics"].includes(route) ? "analytics" : "", version);
@@ -127,12 +129,14 @@ export default function App({ account }: { account?: React.ReactNode }) {
         </div>
         <main id="content" key={location.hash} tabIndex={-1} className="page">
           <Suspense fallback={<Notice loading />}>
-            {waiting && version === 0 && route !== "about" ? (
+            {setup.loading && version === 0 ? <Notice loading /> : setup.data?.firstRun ? (
+            <SetupView status={setup.data} refresh={refresh} />
+          ) : waiting && version === 0 && route !== "about" ? (
               <Notice {...waiting} />
             ) : (
               <>
                 {waiting && route !== "about" && <Notice {...waiting} />}
-                {route === "home" && <Home analytics={stats.data || null} jobs={jobs} />}
+                {route === "home" && <><Home analytics={stats.data || null} jobs={jobs} /><Notice {...setup}/>{setup.data && <SetupView status={setup.data} refresh={refresh}/>}</>}
                 {route === "upload" && <Upload onCandidateAdded={refresh} />}
                 {route === "candidates" && (
                   <Candidates candidates={candidates} onAddCandidate={demo ? undefined : refresh} />
