@@ -14,7 +14,7 @@ export interface Workspace {
   candidates: Collection<Candidate>;
   jobs: Collection<Job>;
   setup(action: SetupAction, revision?: number): Promise<Setup>;
-  reserveAI(): Promise<void>;
+  reserveAI(roadmap?: boolean): Promise<void>;
 }
 
 function check({ error, status }: { error: { code: string } | null; status: number }) {
@@ -109,11 +109,19 @@ export function workspace(owner: string, token: string): Workspace {
       check(result);
       return result.data;
     },
-    async reserveAI() {
-      const response = await db.rpc("reserve_ai_call");
+    async reserveAI(roadmap = false) {
+      const response = await db.rpc("reserve_generation", { roadmap });
       check(response);
-      if (response.data !== true)
-        throw new ApiError(429, "Hourly Gemini limit reached. Try again next hour.");
+      checkBudget(response.data);
     },
   };
+}
+
+export function checkBudget(status: string) {
+  if (status === "ok") return;
+  if (status === "busy")
+    throw new ApiError(429, "A roadmap was requested recently. Wait 45 seconds before regenerating.");
+  if (status === "minute" || status === "day")
+    throw new ApiError(429, "Shared Gemini limit reached. Try again next " + status + ".");
+  throw new ApiError(429, "Hourly Gemini limit reached. Try again next hour.");
 }

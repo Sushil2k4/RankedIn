@@ -1,3 +1,4 @@
+import { checkBudget } from "../backend/store";
 import { candidates, jobs } from "../backend/demo";
 import type { Setup } from "../src/types";
 import { PGlite } from "@electric-sql/pglite";
@@ -72,7 +73,10 @@ export async function localDatabase() {
       };
     }
     return {
-      candidates: table("candidates", "candidate_id,name,education,skills,experience,certifications,project,email"),
+      candidates: table(
+        "candidates",
+        "candidate_id,name,education,skills,experience,certifications,project,email",
+      ),
       jobs: table("jobs", "job_id,title,required_skills,minimum_experience,preferred_education"),
       async setup(operation, revision = 0) {
         return (
@@ -84,9 +88,10 @@ export async function localDatabase() {
           ])
         )[0].status;
       },
-      reserveAI: async () => {
-        if (!(await query<{ ok: boolean }>("select reserve_ai_call() ok", []))[0].ok)
-          throw new ApiError(429, "Quota");
+      reserveAI: async (roadmap = false) => {
+        checkBudget(
+          (await query<{ status: string }>("select reserve_generation($1) status", [roadmap]))[0].status,
+        );
       },
     };
   }
