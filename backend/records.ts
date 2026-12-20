@@ -36,9 +36,15 @@ function years(value: unknown) {
     invalid("years of experience (0–100)");
   return value;
 }
+function optional(value: unknown, limit: number) {
+  if (typeof value !== "string" || value.includes("\0") || value.length > limit) invalid("contact or project details");
+  return value.trim();
+}
 export function candidate(body: Partial<Candidate> = {}): Candidate {
   return {
     candidate_id: identifier(body.candidate_id),
+    ...(body.project != null && { project: optional(body.project, 600) }),
+    ...(body.email != null && { email: optional(body.email, 254) }),
     name: label(body.name, "the name"),
     experience: years(body.experience),
     education: label(body.education, "education", "Unknown"),

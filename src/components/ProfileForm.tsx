@@ -35,6 +35,8 @@ export default function ProfileForm({
               education: get("education"),
               experience: Number(get("years")),
               skills: terms(get("skills")),
+              project: get("project"),
+              email: get("email"),
               certifications: terms(get("certs")),
             },
             undefined,
@@ -89,6 +91,12 @@ export default function ProfileForm({
       <label>
         Certifications · optional
         <input name="certs" defaultValue={initial?.certifications.filter((c) => c !== "None").join(", ")} />
+      </label>
+      <label>Project experience · optional
+        <textarea name="project" maxLength={600} defaultValue={initial?.project || ""} />
+      </label>
+      <label>Email · optional
+        <input name="email" type="email" maxLength={254} defaultValue={initial?.email || ""} />
       </label>
       <Notice error={error} />
       <button className="action primary" disabled={busy}>

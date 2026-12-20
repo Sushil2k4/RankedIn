@@ -60,7 +60,7 @@ export async function localDatabase() {
             : "insert into " + name + "(" + fields + ") values ($1," + params.join(",") + ")";
           const [result] = await query<T>(
             statement + " returning " + fields,
-            fields.split(",").map((c) => row[c]),
+            fields.split(",").map((c) => row[c] ?? null),
           );
           if (!result) throw new ApiError(404, "Not found");
           return result;
@@ -72,7 +72,7 @@ export async function localDatabase() {
       };
     }
     return {
-      candidates: table("candidates", "candidate_id,name,education,skills,experience,certifications"),
+      candidates: table("candidates", "candidate_id,name,education,skills,experience,certifications,project,email"),
       jobs: table("jobs", "job_id,title,required_skills,minimum_experience,preferred_education"),
       async setup(operation, revision = 0) {
         return (
