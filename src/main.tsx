@@ -26,7 +26,8 @@ class Boundary extends Component<{ children: ReactNode }> {
 }
 function Root() {
   const [hash, setHash] = useState(location.hash);
-  const workspace = demo || /^\/sign-(in|up)/.test(location.pathname) || (hash.startsWith("#/") && hash.length > 2);
+  const workspace =
+    demo || /^\/sign-(in|up)/.test(location.pathname) || (hash.startsWith("#/") && hash.length > 2);
   useEffect(() => {
     const change = () => setHash(location.hash);
     addEventListener("hashchange", change);
@@ -37,11 +38,9 @@ function Root() {
       window.scrollTo(0, 0);
       if (hash) document.getElementById("content")?.focus({ preventScroll: true });
     } else
-      document
-        .getElementById(hash.slice(1))
-        ?.scrollIntoView({
-          behavior: matchMedia("(prefers-reduced-motion:reduce)").matches ? "instant" : "smooth",
-        });
+      document.getElementById(hash.slice(1))?.scrollIntoView({
+        behavior: matchMedia("(prefers-reduced-motion:reduce)").matches ? "instant" : "smooth",
+      });
     if (!workspace) document.title = "RankedIn — Intelligence in Motion";
   }, [hash, workspace]);
   return (

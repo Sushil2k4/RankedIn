@@ -51,8 +51,8 @@ function Details({ person }: { person: Candidate }) {
     </div>
   );
 }
-function Person({ person,refresh }: { person: Candidate; refresh?:()=>void }) {
-  const [editing,edit] = useState(false);
+function Person({ person, refresh }: { person: Candidate; refresh?: () => void }) {
+  const [editing, edit] = useState(false);
   const [open, set] = useState(false);
   return (
     <article className="rule">
@@ -76,11 +76,29 @@ function Person({ person,refresh }: { person: Candidate; refresh?:()=>void }) {
       {open ? (
         <div className="stack">
           <Details person={person} />
-          {refresh && (editing ? <div className="panel stack">
-            <button className="link" onClick={()=>edit(false)}>Cancel</button>
-            <ProfileForm editing initial={person} onSaved={()=>{edit(false);refresh();}}/>
-          </div> : <RecordActions path={"candidates/"+person.candidate_id} label={person.name}
-            edit={()=>edit(true)} refresh={refresh}/>)}
+          {refresh &&
+            (editing ? (
+              <div className="panel stack">
+                <button className="link" onClick={() => edit(false)}>
+                  Cancel
+                </button>
+                <ProfileForm
+                  editing
+                  initial={person}
+                  onSaved={() => {
+                    edit(false);
+                    refresh();
+                  }}
+                />
+              </div>
+            ) : (
+              <RecordActions
+                path={"candidates/" + person.candidate_id}
+                label={person.name}
+                edit={() => edit(true)}
+                refresh={refresh}
+              />
+            ))}
         </div>
       ) : (
         <div style={{ marginTop: 14 }}>
@@ -90,7 +108,7 @@ function Person({ person,refresh }: { person: Candidate; refresh?:()=>void }) {
     </article>
   );
 }
-export function People({ items, refresh }: { items: Candidate[]; refresh?:()=>void }) {
+export function People({ items, refresh }: { items: Candidate[]; refresh?: () => void }) {
   return items.length ? (
     <>
       {items.map((person) => (

@@ -15,29 +15,29 @@ test("production demo and simulated Clerk workspace with isolated PostgreSQL", a
   assert.ok(existsSync(join(dist, "index.html")), "Run npm run build first");
   const screenshots = process.env.SCREENSHOTS;
   const temp = mkdtempSync(join(tmpdir(), "rankedin-ui-"));
-  t.after(()=>rmSync(temp,{recursive:true,force:true}));
+  t.after(() => rmSync(temp, { recursive: true, force: true }));
   const local = await localDatabase();
-  t.after(()=>local.db.close());
+  t.after(() => local.db.close());
   await build({
-    logLevel:"error",
-    build:{outDir:temp,emptyOutDir:false},
-    define:{"import.meta.env.VITE_CLERK_PUBLISHABLE_KEY":JSON.stringify("local-test")},
-    resolve:{alias:{"@clerk/react":resolve("tests/clerk.fixture.tsx")}},
+    logLevel: "error",
+    build: { outDir: temp, emptyOutDir: false },
+    define: { "import.meta.env.VITE_CLERK_PUBLISHABLE_KEY": JSON.stringify("local-test") },
+    resolve: { alias: { "@clerk/react": resolve("tests/clerk.fixture.tsx") } },
   });
   let publicBuild = true;
   const app = local.app();
   const assets = express.static(dist);
   const fixture = express.static(temp);
-  app.use((req,res,next)=>publicBuild ? assets(req,res,next) : next());
-  app.use((req,res,next)=>!publicBuild ? fixture(req,res,next) : next());
-  app.get("*",(_req,res)=>res.sendFile(join(publicBuild?dist:temp,"index.html")));
+  app.use((req, res, next) => (publicBuild ? assets(req, res, next) : next()));
+  app.use((req, res, next) => (!publicBuild ? fixture(req, res, next) : next()));
+  app.get("*", (_req, res) => res.sendFile(join(publicBuild ? dist : temp, "index.html")));
   const server = app.listen(0, "127.0.0.1");
   await once(server, "listening");
   t.after(() => server.close());
   const address = server.address();
   assert.ok(address && typeof address !== "string");
   const url = "http://127.0.0.1:" + address.port + "/";
-  process.env.APP_ORIGINS = url.slice(0,-1);
+  process.env.APP_ORIGINS = url.slice(0, -1);
   const browser = await chromium.launch({
     channel: process.env.CHROME_CHANNEL || "chrome",
     args: ["--enable-unsafe-swiftshader"],
@@ -98,8 +98,8 @@ test("production demo and simulated Clerk workspace with isolated PostgreSQL", a
   await p.locator(".example .board-grid button").first().click();
   await p.locator(".example .evidence").waitFor();
   await snap("demo");
-  const requests:string[]=[];
-  p.on("request",r=>requests.push(new URL(r.url()).pathname));
+  const requests: string[] = [];
+  p.on("request", (r) => requests.push(new URL(r.url()).pathname));
   await link("Explore Demo").click();
   await p.getByText(/Read-only demo/).waitFor();
   await link("View rankings").click();
@@ -109,28 +109,34 @@ test("production demo and simulated Clerk workspace with isolated PostgreSQL", a
   await p.locator(".compare").waitFor();
   await snap("demo-comparison");
   await link("Job openings").click();
-  assert.equal(await button("New job").count(),0);
+  assert.equal(await button("New job").count(), 0);
   await link("Analytics").click();
   await p.getByText("Top skills").waitFor();
   await link("Candidates").click();
-  assert.equal(await button("Add manually").count(),0);
+  assert.equal(await button("Add manually").count(), 0);
   await link("Skill search").click();
-  await p.getByLabel("Skill",{exact:true}).fill("SQL");
+  await p.getByLabel("Skill", { exact: true }).fill("SQL");
   await button("Search").click();
   await p.getByText(/^3 results/).waitFor();
-  await p.setViewportSize({width:320,height:650});
+  await p.setViewportSize({ width: 320, height: 650 });
   await snap("demo-compact");
-  assert.equal(requests.some(path=>path.startsWith("/api/")&&!path.startsWith("/api/demo/")),false);
-  assert.equal(requests.some(path=>path.includes("/Auth-")),false);
-  await p.setViewportSize({width:1440,height:900});
+  assert.equal(
+    requests.some((path) => path.startsWith("/api/") && !path.startsWith("/api/demo/")),
+    false,
+  );
+  assert.equal(
+    requests.some((path) => path.includes("/Auth-")),
+    false,
+  );
+  await p.setViewportSize({ width: 1440, height: 900 });
   if (!process.env.VITE_CLERK_PUBLISHABLE_KEY) {
-    await p.goto(url+"#/home");
+    await p.goto(url + "#/home");
     await p.getByText(/Sign-in is unavailable/).waitFor();
-    assert.equal(await p.locator(".workspace").count(),0);
+    assert.equal(await p.locator(".workspace").count(), 0);
     await snap("auth-unconfigured");
   }
-  publicBuild=false;
-  await p.goto(url+"#/home");
+  publicBuild = false;
+  await p.goto(url + "#/home");
   await p.reload();
   await link("Import resume").click();
   await p
@@ -224,7 +230,7 @@ test("production demo and simulated Clerk workspace with isolated PostgreSQL", a
   await p.waitForFunction(
     () => Math.abs(document.getElementById("workflow")!.getBoundingClientRect().top) < 4,
   );
-  await p.goto(url+"#/home");
+  await p.goto(url + "#/home");
   await button("Workspace menu").click();
   await link("Rankings").click();
   await p.getByText("2 of 2 profiles").waitFor();
@@ -259,7 +265,7 @@ test("production demo and simulated Clerk workspace with isolated PostgreSQL", a
   await snap("poster");
   await p.setViewportSize({ width: 320, height: 650 });
   await snap("compact");
-  await p.goto(url+"#/home");
+  await p.goto(url + "#/home");
   await p.getByText("Talent overview").waitFor();
   for (const route of [
     "upload",
@@ -277,13 +283,13 @@ test("production demo and simulated Clerk workspace with isolated PostgreSQL", a
     await p.locator("h1").waitFor();
     await snap("compact-" + route);
   }
-  await p.setViewportSize({width:1440,height:900});
+  await p.setViewportSize({ width: 1440, height: 900 });
   await link("Candidates").click();
-  await p.getByRole("button",{name:/Example Alpha/}).click();
+  await p.getByRole("button", { name: /Example Alpha/ }).click();
   await button("Edit").click();
   await p.locator("input[name=name]").fill("Edited Sample");
   await button("Save candidate").click();
-  await p.getByRole("button",{name:/Edited Sample/}).click();
+  await p.getByRole("button", { name: /Edited Sample/ }).click();
   await button("Delete").click();
   await button("Confirm delete").click();
   await p.getByText("1 profiles").waitFor();

@@ -27,14 +27,19 @@ export default function ProfileForm({
         setBusy(true);
         fail("");
         try {
-          const { candidate } = await request<{ candidate: Candidate }>(editing ? "candidates/"+initial.candidate_id : "candidates", {
-            candidate_id: get("id"),
-            name: get("name"),
-            education: get("education"),
-            experience: Number(get("years")),
-            skills: terms(get("skills")),
-            certifications: terms(get("certs")),
-          }, undefined, editing ? "PUT" : "POST");
+          const { candidate } = await request<{ candidate: Candidate }>(
+            editing ? "candidates/" + initial.candidate_id : "candidates",
+            {
+              candidate_id: get("id"),
+              name: get("name"),
+              education: get("education"),
+              experience: Number(get("years")),
+              skills: terms(get("skills")),
+              certifications: terms(get("certs")),
+            },
+            undefined,
+            editing ? "PUT" : "POST",
+          );
           onSaved(candidate);
         } catch (err) {
           fail(err.message);
@@ -47,7 +52,9 @@ export default function ProfileForm({
         <label>
           Candidate ID
           <input
-            name="id" readOnly={editing} maxLength={64}
+            name="id"
+            readOnly={editing}
+            maxLength={64}
             required
             pattern="[A-Za-z0-9_\-]+"
             title="Use letters, digits, underscores or hyphens"
@@ -65,7 +72,8 @@ export default function ProfileForm({
         <label>
           Experience in years
           <input
-            name="years" max={100}
+            name="years"
+            max={100}
             type="number"
             min="0"
             step="any"

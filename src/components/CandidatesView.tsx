@@ -51,16 +51,18 @@ export default function CandidatesView({
     <>
       <Heading
         title="Candidates"
-        actions={!demo &&
-          <button className="action primary" onClick={() => toggle(!add)}>
-            {add ? (
-              "Cancel"
-            ) : (
-              <>
-                Add manually <Plus size={17} />
-              </>
-            )}
-          </button>
+        actions={
+          !demo && (
+            <button className="action primary" onClick={() => toggle(!add)}>
+              {add ? (
+                "Cancel"
+              ) : (
+                <>
+                  Add manually <Plus size={17} />
+                </>
+              )}
+            </button>
+          )
         }
       >
         Open a profile to see all skills, certifications and resume strength.
@@ -128,9 +130,11 @@ export default function CandidatesView({
       </div>
       <div className="between" style={{ marginBlock: 24 }}>
         <span className="tag">{rows.length} profiles</span>
-        {!demo && <a className="link" href="#/upload">
-          Import a resume →
-        </a>}
+        {!demo && (
+          <a className="link" href="#/upload">
+            Import a resume →
+          </a>
+        )}
       </div>
       {!candidates.length ? <Missing people /> : <People items={rows} refresh={onAddCandidate} />}
     </>

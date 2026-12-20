@@ -8,66 +8,109 @@ import type { GoogleGenAI } from "@google/genai";
 
 test("Clerk SDK verifies locally signed fixtures and rejects expired, malformed, wrong-party and wrong-issuer tokens", async () => {
   // In-memory unit-test signer. No Clerk app credentials or external calls.
-  const {privateKey,publicKey} = generateKeyPairSync("rsa",{modulusLength:2048});
-  const jwtKey = publicKey.export({type:"spki",format:"pem"}).toString();
-  const now = Math.floor(Date.now()/1000);
+  const { privateKey, publicKey } = generateKeyPairSync("rsa", { modulusLength: 2048 });
+  const jwtKey = publicKey.export({ type: "spki", format: "pem" }).toString();
+  const now = Math.floor(Date.now() / 1000);
   const origin = "https://example.invalid";
-  const encode = (data:object) => Buffer.from(JSON.stringify(data)).toString("base64url");
-  function token(fields:object) {
+  const encode = (data: object) => Buffer.from(JSON.stringify(data)).toString("base64url");
+  function token(fields: object) {
     // Session category from the installed Clerk SDK (required by verifyToken).
-    const input = encode({cat:"cl_B7d4PD111AAA",alg:"RS256",typ:"JWT",kid:"fixture"})+"."+encode({
-      sub:"user_test",sid:"sess_test",iss:issuer,azp:origin,role:"authenticated",
-      nbf:now-120,iat:now-120,exp:now+90,...fields,
-    });
-    return input+"."+sign("RSA-SHA256",Buffer.from(input),privateKey).toString("base64url");
+    const input =
+      encode({ cat: "cl_B7d4PD111AAA", alg: "RS256", typ: "JWT", kid: "fixture" }) +
+      "." +
+      encode({
+        sub: "user_test",
+        sid: "sess_test",
+        iss: issuer,
+        azp: origin,
+        role: "authenticated",
+        nbf: now - 120,
+        iat: now - 120,
+        exp: now + 90,
+        ...fields,
+      });
+    return input + "." + sign("RSA-SHA256", Buffer.from(input), privateKey).toString("base64url");
   }
-  const verify = (value:string) => verifySession(value,{jwtKey},[origin]);
-  assert.equal(await verify(token({})),"user_test");
-  for (const fields of [{exp:now-60},{azp:"https://foreign.invalid"},{iss:"https://other.invalid"},{sid:null}])
-    await assert.rejects(verify(token(fields)),{status:401});
-  await assert.rejects(verify("bad.bad.bad"),{status:401});
-  await assert.rejects(verify(token({role:"anon"})),{status:403});
+  const verify = (value: string) => verifySession(value, { jwtKey }, [origin]);
+  assert.equal(await verify(token({})), "user_test");
+  for (const fields of [
+    { exp: now - 60 },
+    { azp: "https://foreign.invalid" },
+    { iss: "https://other.invalid" },
+    { sid: null },
+  ])
+    await assert.rejects(verify(token(fields)), { status: 401 });
+  await assert.rejects(verify("bad.bad.bad"), { status: 401 });
+  await assert.rejects(verify(token({ role: "anon" })), { status: 403 });
 });
 
-test("mock Gemini extraction and courses, quota, redaction and Express restart",async t=>{
+test("mock Gemini extraction and courses, quota, redaction and Express restart", async (t) => {
   const local = await localDatabase();
-  t.after(()=>local.db.close());
-  const prompts:string[]=[];
-  const ai = {models:{generateContent:async ({contents})=>{
-    prompts.push(contents);
-    return {text:JSON.stringify(contents.startsWith("Suggest")?["Sample course"]: {
-      name:"Example",education:"Bachelor",experience:2,skills:["SQL"],certifications:[],
-    })};
-  }}} as unknown as GoogleGenAI;
-  const start = async ()=>{
-    const server = local.app(ai).listen(0,"127.0.0.1");
-    await once(server,"listening");
-    t.after(()=>server.close());
+  t.after(() => local.db.close());
+  const prompts: string[] = [];
+  const ai = {
+    models: {
+      generateContent: async ({ contents }) => {
+        prompts.push(contents);
+        return {
+          text: JSON.stringify(
+            contents.startsWith("Suggest")
+              ? ["Sample course"]
+              : {
+                  name: "Example",
+                  education: "Bachelor",
+                  experience: 2,
+                  skills: ["SQL"],
+                  certifications: [],
+                },
+          ),
+        };
+      },
+    },
+  } as unknown as GoogleGenAI;
+  const start = async () => {
+    const server = local.app(ai).listen(0, "127.0.0.1");
+    await once(server, "listening");
+    t.after(() => server.close());
     const address = server.address();
-    assert.ok(address && typeof address!=="string");
+    assert.ok(address && typeof address !== "string");
     return {
       server,
-      api:(path:string, body?:unknown)=>fetch("http://127.0.0.1:"+address.port+"/api/"+path,{
-        method:body?"POST":"GET",
-        headers:{Authorization:"Bearer test.A.session","Content-Type":"application/json"},
-        body:JSON.stringify(body),
-      }),
+      api: (path: string, body?: unknown) =>
+        fetch("http://127.0.0.1:" + address.port + "/api/" + path, {
+          method: body ? "POST" : "GET",
+          headers: { Authorization: "Bearer test.A.session", "Content-Type": "application/json" },
+          body: JSON.stringify(body),
+        }),
     };
   };
   const first = await start();
-  const parsed = await (await first.api("parse-resume",{text:"Sample resume with SQL"})).json();
-  assert.equal(parsed.method,"Gemini AI Parser");
-  assert.equal((await first.api("candidates",{...parsed.candidate,name:"Edited",candidate_id:"A"})).status,201);
-  assert.equal((await first.api("jobs",{job_id:"J",title:"Role",minimum_experience:4,required_skills:["SQL","React"]})).status,201);
+  const parsed = await (await first.api("parse-resume", { text: "Sample resume with SQL" })).json();
+  assert.equal(parsed.method, "Gemini AI Parser");
+  assert.equal(
+    (await first.api("candidates", { ...parsed.candidate, name: "Edited", candidate_id: "A" })).status,
+    201,
+  );
+  assert.equal(
+    (
+      await first.api("jobs", {
+        job_id: "J",
+        title: "Role",
+        minimum_experience: 4,
+        required_skills: ["SQL", "React"],
+      })
+    ).status,
+    201,
+  );
   first.server.close();
-  const {api} = await start();
-  assert.equal((await (await api("candidates")).json())[0].name,"Edited");
+  const { api } = await start();
+  assert.equal((await (await api("candidates")).json())[0].name, "Edited");
   const path = "skill-gap?candidate_id=A&job_id=J";
-  assert.deepEqual(await (await api(path,{generate:true})).json(),{courses:["Sample course"]});
-  assert.match(prompts[1],/React/);
-  assert.doesNotMatch(prompts[1],/Sample resume|Edited|SQL/);
-  for(let i=0;i<6;i++) await api(path,{generate:true});
-  assert.equal(prompts.length,7);
-  assert.equal((await api(path,{generate:true})).status,429);
-  assert.equal((await api("demo/"+path,{generate:true})).status,405);
+  assert.deepEqual(await (await api(path, { generate: true })).json(), { courses: ["Sample course"] });
+  assert.match(prompts[1], /React/);
+  assert.doesNotMatch(prompts[1], /Sample resume|Edited|SQL/);
+  for (let i = 0; i < 6; i++) await api(path, { generate: true });
+  assert.equal(prompts.length, 7);
+  assert.equal((await api(path, { generate: true })).status, 429);
+  assert.equal((await api("demo/" + path, { generate: true })).status, 405);
 });
