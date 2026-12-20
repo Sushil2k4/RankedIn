@@ -54,3 +54,21 @@ test("Supabase SDK uses the scoped session, stable pages, confirmed mutations an
   assert.deepEqual(await calls[2].json(), profile);
   assert.equal((await calls[3].json()).candidate_id, undefined);
 });
+
+import {evaluateCandidateMatch,projectMatch} from "../src/match";
+import { candidates,jobs } from "../backend/demo";
+test("projections change selected gaps only and every role has a range of matches",()=>{
+ const c={...profile,education:"Bachelor",experience:2};
+ const j={...jobs[0],required_skills:["SQL","Docker","Java","React"],minimum_experience:4,preferred_education:"Master"};
+ const previous=evaluateCandidateMatch(c,j);
+ assert.equal(projectMatch(c,j,["Docker","Other"]).score,previous.score+17.5);
+ assert.equal(projectMatch(c,j,previous.missing_skills).score,85);
+ assert.deepEqual(c.skills,["SQL"]);
+ assert.equal(evaluateCandidateMatch({...c,name:"Different"},j).score,previous.score);
+ assert.equal(new Set(candidates.map(c=>c.email)).size,20);
+ for(const j of jobs){
+ const scores=candidates.map(c=>evaluateCandidateMatch(c,j).score);
+ assert.equal(Math.max(...scores),100);
+ assert.ok(Math.min(...scores)<=30 && scores.some(s=>s>30&&s<90));
+ }
+});
