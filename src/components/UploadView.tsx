@@ -31,11 +31,11 @@ export default function UploadView({ onCandidateAdded }: { onCandidateAdded: (pe
     setDrag(false);
     if (busy || !files.length) return;
     const file = files[0];
-    if (files.length !== 1 || !file.name.toLowerCase().endsWith(".txt") || file.size > 100000)
+    if (files.length !== 1 || !file.name.toLowerCase().endsWith(".txt") || (file.type && file.type !== "text/plain") || file.size > 100000)
       return fail("Choose one .txt file up to 100 KB.");
     setBusy("Reading file…");
     try {
-      const content = await file.text();
+      const content = new TextDecoder("utf-8",{fatal:true}).decode(await file.arrayBuffer());
       if (content.includes("\0") || content.trim().length < 5)
         fail("Use a readable text file with at least five characters.");
       else change(content, file.name);
@@ -137,7 +137,8 @@ export default function UploadView({ onCandidateAdded }: { onCandidateAdded: (pe
               <h2>Candidate saved</h2>
               <p>This profile is available for ranking.</p>
               <div className="actions">
-                <a className="action primary" href="#/ranking">
+                <a className="action primary" href="#/candidates">View candidates</a>
+                <a className="action" href="#/ranking">
                   View rankings
                 </a>
                 <button className="link" onClick={() => change("")}>
@@ -149,6 +150,7 @@ export default function UploadView({ onCandidateAdded }: { onCandidateAdded: (pe
             <>
               <h2>Check the details</h2>
               <p>{profile.method}</p>
+              {profile.method.includes("unavailable") && <button className="link" onClick={parse}>Retry extraction</button>}
               <ProfileForm
                 initial={profile.candidate}
                 onSaved={(c) => {

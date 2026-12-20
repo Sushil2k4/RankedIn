@@ -31,11 +31,11 @@ export default function AboutView() {
             ],
             [
               "Stable ranking",
-              "Merge sort orders weighted scores from highest to lowest. Tied profiles stay in file order. Review complete resumes before making decisions.",
+              "Merge sort orders weighted scores from highest to lowest. Tied profiles stay in insertion order. Review complete resumes before making decisions.",
             ],
             [
               "Storage",
-              "The Express API and Python CLI use CSV files for jobs and profiles. A ranking request also writes a JSON snapshot.",
+              "Private profiles and roles are stored in Supabase PostgreSQL. Rankings are computed on demand. The public demo uses synthetic records.",
             ],
             [
               "The team",

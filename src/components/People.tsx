@@ -1,3 +1,5 @@
+import ProfileForm from "./ProfileForm";
+import { RecordActions } from "./RecordActions";
 import { useState } from "react";
 import { ChevronDown } from "lucide-react";
 import type { Candidate, ResumeScore } from "../types";
@@ -49,7 +51,8 @@ function Details({ person }: { person: Candidate }) {
     </div>
   );
 }
-function Person({ person }: { person: Candidate }) {
+function Person({ person,refresh }: { person: Candidate; refresh?:()=>void }) {
+  const [editing,edit] = useState(false);
   const [open, set] = useState(false);
   return (
     <article className="rule">
@@ -71,7 +74,14 @@ function Person({ person }: { person: Candidate }) {
         </span>
       </button>
       {open ? (
-        <Details person={person} />
+        <div className="stack">
+          <Details person={person} />
+          {refresh && (editing ? <div className="panel stack">
+            <button className="link" onClick={()=>edit(false)}>Cancel</button>
+            <ProfileForm editing initial={person} onSaved={()=>{edit(false);refresh();}}/>
+          </div> : <RecordActions path={"candidates/"+person.candidate_id} label={person.name}
+            edit={()=>edit(true)} refresh={refresh}/>)}
+        </div>
       ) : (
         <div style={{ marginTop: 14 }}>
           <List items={person.skills.slice(0, 6)} empty="No skills listed" />
@@ -80,11 +90,11 @@ function Person({ person }: { person: Candidate }) {
     </article>
   );
 }
-export function People({ items }: { items: Candidate[] }) {
+export function People({ items, refresh }: { items: Candidate[]; refresh?:()=>void }) {
   return items.length ? (
     <>
       {items.map((person) => (
-        <Person key={person.candidate_id} person={person} />
+        <Person key={person.candidate_id} person={person} refresh={refresh} />
       ))}
     </>
   ) : (
