@@ -56,6 +56,8 @@ The browser suite expects installed Google Chrome. Set `CHROME_CHANNEL=msedge` f
 
 The separate Python CLI remains available with `python -m pip install numpy pandas` and `python app.py`. It always reads and writes `data/` relative to its working directory.
 
+See the [live verification report](docs/READINESS.md) for the release assessment and remaining checks.
+
 ## Before using real records
 
 Use synthetic data until you verify access control and define a retention and deletion policy. Gemini receives submitted text during configured extraction and only missing skill labels for requested courses. Obtain permission first. Review every extraction and recommendation. Scores should never be the sole basis for hiring. A Clerk account deletion does not automatically remove application data. See [security and operations](docs/DOCUMENTATION.md#operations).

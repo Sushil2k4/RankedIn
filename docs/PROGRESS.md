@@ -6,7 +6,7 @@
 
 - Implemented migration and RLS, request-scoped Supabase SDK, authenticated API, CRUD and synthetic demo. No server-side CSV path remains. Production output separates browser and server bundles.
 - Six tests passed with PGlite, Clerk SDK signature fixtures, mocked Supabase HTTP and mocked Gemini. Chrome passed the demo and temporary test build. Real development widgets displayed Google and email on desktop and mobile. No sign-up was submitted.
-- The initial anonymous zero-row Supabase checks returned HTTP 404 PGRST205 on both collections, confirmed again after implementation. An ignored .env template is ready at the Git root. Await dashboard activation, SQL migration and rotated local credentials. Two synthetic development users plus cleanup are authorized for the live isolation test. No deployment, merge, real-data import or production domain changes.
+- Cloud activation resolved the initial table-not-found errors. Verification used the existing Clerk development instance, Supabase project and Gemini. See [the live report](READINESS.md) for scope, limitations and security findings.
 
 ## Verification detail
 
@@ -15,11 +15,11 @@
 | npm run lint and npm run build | Passed on Node 26.12.1 |
 | npm test | Six passed. Local database roles and claims, scoped HTTP requests, CRUD, original 100/50/50 ranking and 35/10/5 breakdown, expired JWT rejection, provider quota and mock extraction |
 | Chrome | Production landing and demo, synthetic private test build, resume review, two profiles, jobs, comparisons, analytics, gaps, retry, reduced motion, mobile widths down to 320 px, WebGL and fallback |
-| Clerk development frontend | Sign-in and registration widgets loaded from the existing instance. No submitted form, active user session, profile change or sign-out verified |
+| Clerk development frontend | Two live browser sessions signed in with test tickets. Verified sign-out and private-route redirection. Email, Google and profile editing remain untested. |
 | CSV validation | 22 candidates and 5 jobs passed dry run. Eight synthetic seed records. No uploads |
 | npm audit --omit=dev | Zero known production dependency vulnerabilities reported at audit time |
 | Local production process | Landing, demo and auth SPA routes returned HTML. Demo rankings returned JSON. Private lists returned 401. Server bundle and CSV URLs returned the SPA shell. No server secret markers in client JS |
-| Cloud | Live Supabase CRUD, cross-user isolation, Gemini calls and Vercel deployment remain unverified |
+| Cloud | Verified live Supabase CRUD, isolation and Gemini extraction and suggestions. Quota storage was isolated locally. No Vercel deployment. |
 
 ## Implementation commits
 
