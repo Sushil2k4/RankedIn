@@ -8,7 +8,7 @@ import {
   UserButton,
   useAuth,
 } from "@clerk/react";
-import { lazy, useEffect, type ReactNode } from "react";
+import { lazy, useEffect, useRef, type ReactNode } from "react";
 import Brand from "./Brand";
 import { Session } from "./api";
 import "./auth.css";
@@ -38,10 +38,14 @@ function Entrance({ children }: { children: ReactNode }) {
 
 function Gate() {
   const { isSignedIn, userId, sessionId, getToken } = useAuth();
+  const hadSession = useRef(false);
   const signup = path.startsWith("/sign-up");
   const authPage = signup || path.startsWith("/sign-in");
   useEffect(() => {
-    if (!isSignedIn && !authPage) {
+    // Clerk clears client state before its sign-out request and redirect finish.
+    // Navigating away in that interval can cancel session revocation.
+    if (isSignedIn) hadSession.current = true;
+    if (!isSignedIn && !authPage && !hadSession.current) {
       sessionStorage.setItem("workspaceRoute", location.hash);
       location.replace("/sign-in");
     }
@@ -65,6 +69,17 @@ function Gate() {
       </Entrance>
     );
   }
+  if (!isSignedIn && hadSession.current)
+    return (
+      <Entrance>
+        <div role="status">
+          <p>Your session has ended.</p>
+          <a className="action" href="/sign-in">
+            Sign in again
+          </a>
+        </div>
+      </Entrance>
+    );
   if (!isSignedIn || authPage)
     return (
       <Entrance>
