@@ -358,6 +358,14 @@ export function createApp(
     rateLimit({ ...limited, limit: 6, keyGenerator, skip: (req) => req.method !== "POST" }),
   );
   privateApi.use(api);
+  privateApi.get("/setup", route(async (_req, res, db) => res.json(await db.setup("status"))));
+  privateApi.post("/setup", route(async (req, res, db) => {
+    const { action, revision, confirm } = req.body || {};
+    if (!["load", "remove", "empty"].includes(action) || !Number.isSafeInteger(revision) ||
+        revision < 0 || revision > 2147483647 || (action === "remove" && confirm !== true))
+      throw new ApiError(400, "Check your choice and confirm removal before continuing.");
+    res.json(await db.setup(action, revision));
+  }));
 
   api.get(
     "/candidates",
