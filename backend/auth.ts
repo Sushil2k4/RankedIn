@@ -13,9 +13,13 @@ export async function authenticate(token: string) {
   const secretKey = process.env.CLERK_SECRET_KEY;
   const authorizedParties = origins();
   if (!secretKey || !authorizedParties.length) throw new ApiError(503, "Clerk configuration is incomplete.");
+  return verifySession(token, {secretKey}, authorizedParties);
+}
+
+export async function verifySession(token:string, keys:{secretKey:string}|{jwtKey:string}, authorizedParties:string[]) {
   let claims;
   try {
-    claims = await verifyToken(token, { secretKey, authorizedParties, issuer, clockSkewInMs: 0 });
+    claims = await verifyToken(token, { ...keys, authorizedParties, issuer, clockSkewInMs: 0 });
   } catch {
     throw new ApiError(401, "Invalid or expired session. Sign in again.");
   }
