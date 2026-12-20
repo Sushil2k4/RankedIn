@@ -32,12 +32,14 @@ test("Express and PostgreSQL with simulated identities and offline parsing", asy
     "search",
     "skill-gap",
     "recommender",
+    "setup",
+    "roadmaps",
     "parse-resume",
   ]) {
     for (const method of ["GET", "POST", "PUT", "DELETE"])
       assert.equal((await fetch(base + path, { method })).status, 401);
   }
-  for (const path of ["candidates", "jobs", "parse-resume", "skill-gap"]) {
+  for (const path of ["setup", "roadmaps", "candidates", "jobs", "parse-resume", "skill-gap"]) {
     for (const method of ["POST", "DELETE", "PUT"])
       assert.equal((await fetch(base + "demo/" + path, { method })).status, 405);
   }
@@ -153,4 +155,50 @@ test("Express and PostgreSQL with simulated identities and offline parsing", asy
   await api("jobs/J", undefined, 200, "A", "DELETE");
   assert.deepEqual(await api("jobs"), []);
   assert.equal((await api("analytics")).total_candidates, 2);
+});
+
+test("setup is atomic, repeatable, isolated and keeps edits and conflicting real IDs",async t=>{
+ const {db,connect,app}=await localDatabase();
+ t.after(()=>db.close());
+ const server=app().listen(0,"127.0.0.1");
+ await once(server,"listening"); t.after(()=>server.close());
+ const url="http://127.0.0.1:"+(server.address() as import("node:net").AddressInfo).port+"/api/setup";
+ const setup=async(body?:object,code=200)=>{
+ const r=await fetch(url,{method:body?"POST":"GET",headers:{"Content-Type":"application/json",Authorization:"Bearer test.A.session"},body:JSON.stringify(body)});
+ assert.equal(r.status,code);return r.json();
+ };
+ const a=connect("A"),b=connect("B");
+ assert.equal((await setup()).firstRun,true);
+ assert.equal((await b.setup("empty")).firstRun,false);
+ assert.equal((await connect("B").setup("status")).firstRun,false);
+ await db.exec("alter table jobs add constraint interruption check(job_id <> 'SEC')");
+ await setup({action:"load",revision:0},503);
+ assert.equal((await setup()).firstRun,true);
+ assert.equal((await a.candidates.list()).length,0);
+ await db.exec("alter table jobs drop constraint interruption");
+ const load={action:"load",revision:0,owner_id:"B"};
+ const results=await Promise.all([setup(load),setup(load),setup(load)]);
+ assert.equal(results.reduce((n,r)=>n+r.addedCandidates,0),20);
+ assert.equal(results.reduce((n,r)=>n+r.addedJobs,0),10);
+ assert.equal((await setup(load)).addedJobs,0);
+ const people=await a.candidates.list(),jobs=await a.jobs.list();
+ assert.equal(people.length,20);assert.equal(jobs.length,10);
+ assert.deepEqual(await b.jobs.list(),[]);
+ await b.candidates.save({...people[0],name:"Imported"},false);
+ await b.jobs.save({...jobs[0],title:"Manual"},false);
+ const existing=await b.setup("load",1);
+ assert.equal(existing.addedCandidates,19);assert.equal(existing.addedJobs,9);
+ await a.candidates.save({...people[1],name:"Mine"},true);
+ await a.jobs.save({...jobs[1],title:"Keeper"},true);
+ await setup({action:"remove",revision:1},400);
+ await setup({action:"remove",revision:1,confirm:true});
+ await setup(load);
+ assert.deepEqual((await a.candidates.list()).map(c=>c.name),["Mine"]);
+ assert.deepEqual((await a.jobs.list()).map(j=>j.title),["Keeper"]);
+ assert.equal((await b.jobs.list()).length,10);
+ await b.setup("remove",2);
+ assert.equal((await b.candidates.list())[0].name,"Imported");
+ assert.equal((await b.jobs.list())[0].title,"Manual");
+ await connect("legacy").jobs.save(jobs[0],false);
+ assert.equal((await connect("legacy").setup("status")).firstRun,false);
 });
