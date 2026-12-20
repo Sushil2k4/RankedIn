@@ -1,10 +1,11 @@
 import { useState } from "react";
 import { BookOpen } from "lucide-react";
 import type { Candidate, Job, SkillGapAnalysis } from "../types";
-import { param, params, request, useRemote } from "../api";
+import { param, params, useRequest, useRemote } from "../api";
 import { Heading, Missing, Picker, Notice, Count, Bar, List, Empty } from "../ui";
 
 function Courses({ gap, path }: { gap: SkillGapAnalysis; path: string }) {
+  const request = useRequest();
   const [busy, set] = useState(false),
     [courses, display] = useState<string[]>([]),
     [error, fail] = useState("");

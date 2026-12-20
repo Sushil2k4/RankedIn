@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Check } from "lucide-react";
 import type { Candidate } from "../types";
-import { request, terms } from "../api";
+import { useRequest, terms } from "../api";
 import { Notice } from "../ui";
 
 export default function ProfileForm({
@@ -11,6 +11,7 @@ export default function ProfileForm({
   initial?: Candidate;
   onSaved: (value: Candidate) => void;
 }) {
+  const request = useRequest();
   const [busy, setBusy] = useState(false),
     [error, fail] = useState("");
   return (

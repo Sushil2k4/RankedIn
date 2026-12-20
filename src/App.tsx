@@ -43,7 +43,7 @@ const sections = [
   ["recommend", "Job matches", Compass],
   ["about", "About the engine", Info],
 ] as const;
-export default function App() {
+export default function App({account}:{account?: React.ReactNode}) {
   const [open, toggle] = useState(false);
   const path = location.hash.slice(2).split("?")[0];
   const [route, title] = sections.find(([key]) => key === path) || sections[0];
@@ -75,6 +75,7 @@ export default function App() {
       <aside>
         <div className="between">
           <Brand />
+          {account}
           <button
             id="drawer"
             aria-expanded={open}

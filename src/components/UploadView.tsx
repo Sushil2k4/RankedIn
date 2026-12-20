@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
 import { FileText, FileUp, X, ArrowRight } from "lucide-react";
-import { request } from "../api";
+import { useRequest } from "../api";
 import type { Candidate } from "../types";
 import { Heading, Notice } from "../ui";
 import ProfileForm from "./ProfileForm";
@@ -11,6 +11,7 @@ const sample =
 const valid = (text: string) => new Blob([JSON.stringify({ text })]).size < 102400;
 type Parsed = { method: string; candidate: Candidate };
 export default function UploadView({ onCandidateAdded }: { onCandidateAdded: (person: Candidate) => void }) {
+  const request = useRequest();
   const [text, update] = useState(""),
     [filename, setFile] = useState(""),
     [busy, setBusy] = useState(""),

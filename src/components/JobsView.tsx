@@ -1,10 +1,11 @@
 import { useState } from "react";
 import { Plus, ArrowUpRight } from "lucide-react";
 import type { Job } from "../types";
-import { request, terms, param, params } from "../api";
+import { useRequest, terms, param, params } from "../api";
 import { Heading, Notice, List, Empty } from "../ui";
 
 export default function JobsView({ jobs, onAddJob }: { jobs: Job[]; onAddJob: (job: Job) => void }) {
+  const request = useRequest();
   const [open, toggle] = useState(param("add") === "1" || !jobs.length),
     [busy, setBusy] = useState(false);
   const [skills, change] = useState(""),

@@ -3,6 +3,8 @@ import { createRoot } from "react-dom/client";
 import "./base.css";
 import Landing from "./landing/Landing";
 
+const Auth = lazy(() => import("./Auth"));
+const demo = location.pathname === "/demo";
 const App = lazy(() => import("./App"));
 class Boundary extends Component<{ children: ReactNode }> {
   state = { failed: false };
@@ -24,7 +26,7 @@ class Boundary extends Component<{ children: ReactNode }> {
 }
 function Root() {
   const [hash, setHash] = useState(location.hash);
-  const workspace = hash.startsWith("#/") && hash.length > 2;
+  const workspace = demo || /^\/sign-(in|up)/.test(location.pathname) || (hash.startsWith("#/") && hash.length > 2);
   useEffect(() => {
     const change = () => setHash(location.hash);
     addEventListener("hashchange", change);
@@ -62,7 +64,7 @@ function Root() {
             </p>
           }
         >
-          <App />
+          {demo ? <App /> : <Auth />}
         </Suspense>
       ) : (
         <Landing />
