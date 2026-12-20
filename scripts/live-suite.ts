@@ -10,6 +10,7 @@ import { workspace } from "../backend/store";
 import { localDatabase } from "../tests/local";
 
 type Clerk = ReturnType<typeof createClerkClient>;
+const baseline = process.argv.includes("--baseline");
 const origin = "http://127.0.0.1:3000";
 const check = (ok: unknown, step: string) => {
   if (!ok) {
@@ -120,6 +121,15 @@ async function exercise(a: Actor, b: Actor, gemini: boolean) {
       check((await api(actor, table)).length === 0, "empty new workspace");
     }
   console.log("Fresh Supabase workspaces passed");
+  if (!baseline) {
+    check((await api(a, "setup")).firstRun, "new setup");
+    await api(a, "setup", 200, "POST", { action: "empty", revision: 0 });
+    const status = await api(b, "setup", 200, "POST", { action: "load", revision: 0 });
+    check(status.candidates === 20 && status.jobs === 10, "hosted samples");
+    await api(b, "setup", 200, "POST", { action: "remove", revision: 1, confirm: true });
+    await page.reload();
+    console.log("Hosted setup, load and removal passed");
+  }
   let aiPassed = true;
   if (gemini) {
     await page.locator('a[href="#/upload"]').first().click();
@@ -211,9 +221,20 @@ async function exercise(a: Actor, b: Actor, gemini: boolean) {
   check((await api(a, "recommender?candidate_id=LIVE1"))[0].score === 50, "role recommendations");
   console.log("Scores 100/50, breakdown 35/10/5, search, analytics, gaps and recommendations passed");
   if (gemini) {
-    const { courses } = await api(a, path, 200, "POST", { generate: true });
-    check(courses.length > 0 && courses.some((c: string) => /react/i.test(c)), "Gemini course coverage");
-    console.log("Live Gemini React suggestions", courses.length);
+    const plan = await api(a, path, 200, "POST", { roadmap: true, preferences: { weeks: 2, hours: 4 } });
+    check(
+      plan.source === "Gemini" &&
+        plan.outline.timeline.length === 2 &&
+        plan.resources.some((r) => r.skill === "React"),
+      "Gemini roadmap",
+    );
+    console.log("Live Gemini roadmap and catalog passed. Storage:", baseline ? "local" : "hosted");
+    const url = "roadmaps/" + plan.id;
+    await api(a, url, 200, "PATCH", { updated_at: plan.updated_at, completed: ["week-1"] });
+    check((await api(a, url)).completed.includes("week-1"), "reopen saved progress");
+    await api(b, url, 404);
+    await api(a, url, 200, "DELETE");
+    console.log("Plan save, progress, isolation and deletion passed");
   }
   check(aiPassed, "Gemini extraction");
 }
@@ -225,7 +246,11 @@ export async function runTests(clerk: Clerk, ids: string[], gemini: boolean) {
   const local = await localDatabase();
   const app = createApp(
     undefined,
-    (sub, token) => ({ ...workspace(sub, token), reserveAI: local.connect(sub).reserveAI }),
+    (sub, token) => ({
+      ...workspace(sub, token),
+      reserveAI: local.connect(sub).reserveAI,
+      ...(baseline ? { plans: local.connect(sub).plans } : {}),
+    }),
     gemini ? undefined : null,
   );
   const server = start(app);
@@ -283,6 +308,14 @@ export async function cleanup(clerk: Clerk, ids: string[]) {
         const db = createClient(process.env.SUPABASE_URL!, process.env.SUPABASE_PUBLISHABLE_KEY!, {
           accessToken: async () => (await clerk.sessions.getToken(session.id)).jwt,
         });
+        if (!baseline) {
+          for (const table of ["learning_roadmaps", "workspace_setup", "candidates", "jobs"]) {
+            const r = await db.from(table).delete().eq("owner_id", id);
+            check(!r.error, "delete verified test owner data");
+            const rows = await db.from(table).select("owner_id").eq("owner_id", id);
+            check(!rows.error && !rows.data.length, "verify cleanup");
+          }
+        }
         for (const [table, key, values] of [
           ["candidates", "candidate_id", ["LIVE1", "LIVE2"]],
           ["jobs", "job_id", ["LIVEJ"]],
