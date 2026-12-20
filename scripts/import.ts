@@ -69,6 +69,16 @@ async function run() {
   const owner = await authenticate(token);
   if (owner !== process.env.IMPORT_OWNER_ID) throw Error();
   const db = workspace(owner, token);
+  if (seed) {
+    const status = await db.setup("status");
+    const result = await db.setup("load", status.revision);
+    console.log({
+      addedCandidates: result.addedCandidates,
+      addedJobs: result.addedJobs,
+      loaded: result.loaded,
+    });
+    return;
+  }
   let inserted = 0,
     conflicts = 0;
   try {
