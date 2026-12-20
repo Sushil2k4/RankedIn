@@ -12,6 +12,7 @@
     "lint": "tsc --noEmit",
     "test": "tsx --test tests/api.test.ts tests/store.test.ts tests/database.test.ts tests/security.test.ts",
     "import": "tsx scripts/import.ts",
+    "test:live": "tsx scripts/check-live.ts",
     "test:browser": "tsx --test tests/browser.test.ts"
   },
   "dependencies": {
