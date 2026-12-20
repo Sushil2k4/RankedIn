@@ -1,3 +1,4 @@
+import { Library, SavedPlan } from "./Library";
 import { useState } from "react";
 import { Sparkles } from "lucide-react";
 import type { Candidate, Job } from "../types";
@@ -148,6 +149,9 @@ function Planner({ candidate, job, refresh }: { candidate: Candidate; job: Job; 
 export default function SkillGapView({ jobs, candidates }: { jobs: Job[]; candidates: Candidate[] }) {
   const [person, set] = useState(param("candidate_id")),
     [role, change] = useState(param("job_id"));
+  const [version, bump] = useState(0);
+  const plan = param("plan");
+  if (!demo && plan) return <SavedPlan id={plan} />;
   const candidate = candidates.find((c) => c.candidate_id === person) || candidates[0];
   const job = jobs.find((j) => j.job_id === role) || jobs[0];
   return (
@@ -156,6 +160,7 @@ export default function SkillGapView({ jobs, candidates }: { jobs: Job[]; candid
         Explore skill gaps and plan your next project. Rankings support human review. Learning plans are
         separate from hiring decisions.
       </Heading>
+      {!demo && <Library version={version} />}
       {!candidate || !job ? (
         <Missing people={!candidate} roles={!job} />
       ) : (
@@ -168,7 +173,7 @@ export default function SkillGapView({ jobs, candidates }: { jobs: Job[]; candid
             key={candidate.candidate_id + ":" + job.job_id}
             candidate={candidate}
             job={job}
-            refresh={() => {}}
+            refresh={() => bump((n) => n + 1)}
           />
         </>
       )}
