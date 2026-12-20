@@ -1,6 +1,6 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import type { Candidate, Job } from "../src/types";
-import { ApiError } from "./records";
+import { ApiError } from "./records.js";
 
 export interface Collection<T> {
   list(id?: string): Promise<T[]>;
@@ -13,7 +13,7 @@ export interface Workspace {
   reserveAI(): Promise<void>;
 }
 
-function check({error, status}: {error: {code: string} | null; status: number}) {
+function check({ error, status }: { error: { code: string } | null; status: number }) {
   if (!error) return;
   if (error.code === "23505") throw new ApiError(409, "This ID already exists. Choose another ID.");
   if (error.code === "23514") throw new ApiError(400, "Check field lengths and values.");
@@ -22,8 +22,13 @@ function check({error, status}: {error: {code: string} | null; status: number}) 
   throw new ApiError(503, "Workspace storage is unavailable. Retry in a moment.");
 }
 
-function collection<T extends Candidate | Job>(db: SupabaseClient, owner: string,
-  table: string, key: string, fields: string): Collection<T> {
+function collection<T extends Candidate | Job>(
+  db: SupabaseClient,
+  owner: string,
+  table: string,
+  key: string,
+  fields: string,
+): Collection<T> {
   const rows = () => db.from(table);
   const missing = () => new ApiError(404, "Record not found. Refresh your workspace.");
   return {
@@ -33,13 +38,17 @@ function collection<T extends Candidate | Job>(db: SupabaseClient, owner: string
       // Keyset paging also works when PostgREST caps responses below our page size.
       let after = 0;
       for (;;) {
-        let query = rows().select(fields + ",position", { count: "exact" })
-          .eq("owner_id", owner).gt("position", after).order("position").limit(500);
+        let query = rows()
+          .select(fields + ",position", { count: "exact" })
+          .eq("owner_id", owner)
+          .gt("position", after)
+          .order("position")
+          .limit(500);
         if (id !== undefined) query = query.eq(key, id);
         const page = await query;
         check(page);
-        const data = page.data as unknown as (T & {position:number})[];
-        for (const {position, ...record} of data) {
+        const data = page.data as unknown as (T & { position: number })[];
+        for (const { position, ...record } of data) {
           after = position;
           result.push(record as unknown as T);
         }
@@ -47,11 +56,12 @@ function collection<T extends Candidate | Job>(db: SupabaseClient, owner: string
       }
     },
     async save(record, update) {
-      const values: Record<string,unknown> = {...record};
+      const values: Record<string, unknown> = { ...record };
       const id = values[key];
       // RLS supplies owner_id from the same signed token. IDs cannot change on PUT.
       if (update) delete values[key];
-      const mutation = update ? rows().update(values).eq("owner_id",owner).eq(key,id)
+      const mutation = update
+        ? rows().update(values).eq("owner_id", owner).eq(key, id)
         : rows().insert(values);
       const response = await mutation.select(fields).maybeSingle();
       check(response);
@@ -59,7 +69,7 @@ function collection<T extends Candidate | Job>(db: SupabaseClient, owner: string
       return response.data as unknown as T;
     },
     async remove(id) {
-      const response = await rows().delete().eq("owner_id",owner).eq(key,id).select(key).maybeSingle();
+      const response = await rows().delete().eq("owner_id", owner).eq(key, id).select(key).maybeSingle();
       check(response);
       if (!response.data) throw missing();
     },
@@ -72,14 +82,25 @@ export function workspace(owner: string, token: string): Workspace {
     throw new ApiError(503, "Supabase configuration is incomplete.");
   const db = createClient(url, key, { accessToken: async () => token });
   return {
-    candidates: collection<Candidate>(db,owner,"candidates","candidate_id",
-      "candidate_id,name,education,experience,skills,certifications"),
-    jobs: collection<Job>(db,owner,"jobs","job_id",
-      "job_id,title,required_skills,minimum_experience,preferred_education"),
+    candidates: collection<Candidate>(
+      db,
+      owner,
+      "candidates",
+      "candidate_id",
+      "candidate_id,name,education,experience,skills,certifications",
+    ),
+    jobs: collection<Job>(
+      db,
+      owner,
+      "jobs",
+      "job_id",
+      "job_id,title,required_skills,minimum_experience,preferred_education",
+    ),
     async reserveAI() {
       const response = await db.rpc("reserve_ai_call");
       check(response);
-      if (response.data !== true) throw new ApiError(429, "Hourly Gemini limit reached. Try again next hour.");
+      if (response.data !== true)
+        throw new ApiError(429, "Hourly Gemini limit reached. Try again next hour.");
     },
   };
 }

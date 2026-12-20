@@ -1,7 +1,12 @@
 import type { Candidate, Job } from "../src/types";
 
 export class ApiError extends Error {
-  constructor(public status: number, message: string) { super(message); }
+  constructor(
+    public status: number,
+    message: string,
+  ) {
+    super(message);
+  }
 }
 function invalid(field: string): never {
   throw new ApiError(400, "Check " + field + " and try again.");
@@ -13,13 +18,18 @@ export function identifier(value: unknown) {
 }
 function label(value: unknown, field: string, fallback?: string) {
   if (fallback && (value == null || value === "")) return fallback;
-  if (typeof value !== "string" || !value.trim() || value.includes("\0")
-    || value.trim().length > (fallback ? 300 : 160)) invalid(field);
+  if (
+    typeof value !== "string" ||
+    !value.trim() ||
+    value.includes("\0") ||
+    value.trim().length > (fallback ? 300 : 160)
+  )
+    invalid(field);
   return value.trim();
 }
 function labels(value: unknown, field: string) {
   if (!Array.isArray(value) || value.length > 100) invalid(field);
-  return value.map(item => label(item, field));
+  return value.map((item) => label(item, field));
 }
 function years(value: unknown) {
   if (typeof value !== "number" || !Number.isFinite(value) || value < 0 || value > 100)
