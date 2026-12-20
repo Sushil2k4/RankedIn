@@ -43,7 +43,7 @@ The search handler builds a skill-to-ID index for the request and performs a has
 
 ## Operations
 
-Use the [setup guide](../README.md) for configuration. No browser bundle needs the Gemini key. Extraction can fall back to the local parser. The explicit course request sends missing skill names to the existing Gemini model and distinguishes unconfigured service (503) from unavailable output (502). Course titles are suggestions and require verification.
+Use the [setup guide](../README.md) for configuration. No browser bundle needs the Gemini key. Extraction can fall back to the local parser. See the [Career Intelligence architecture](CAREER.md) for onboarding, structured recommendations, snapshots, endpoint contracts and usage limits.
 
 ### Request and ownership boundaries
 
@@ -55,7 +55,7 @@ Use the [setup guide](../README.md) for configuration. No browser bundle needs t
 
 ### Safeguards and remaining work
 
-- Per-instance limits are 180 authenticated requests and six AI POSTs per minute per subject. A separate atomic SQL counter reserves up to 20 provider attempts per subject per clock hour across serverless instances. Its narrowly granted function updates only the signed subject's counter. Failures count. Automatic Gemini retries are disabled to keep each reservation bounded. A user can retry explicitly. Local rate counters reset on cold starts. Configure platform traffic controls and provider budgets before public production traffic.
+- Per-instance limits are 180 authenticated requests and six AI POSTs per minute per subject. A separate atomic SQL counter reserves up to 20 provider attempts per subject per clock hour across serverless instances. The new reservation function also enforces a shared minute and daily budget. Failures count. Automatic Gemini retries are disabled to keep each reservation bounded. A user can retry explicitly. Local rate counters reset on cold starts. Configure platform traffic controls and provider budgets before public production traffic.
 - The app stores reviewed fields only. Avoid logging bodies, query strings, authorization headers and SDK errors in downstream tooling. Use opaque IDs. Limit access to the dashboard and backups. The historical Python CLI and tracked legacy files are outside the private app. Review their privacy separately before any redistribution.
-- Before removing a Clerk account, delete the user's rows and have a database administrator purge the corresponding private.ai_usage counter. Define a verified offboarding procedure before real use. Never reassign rows from request-supplied identifiers.
+- Before removing a Clerk account, delete the user's rows and have a database administrator purge the corresponding private.ai_usage and private.generation_leases entries. Define a verified offboarding procedure before real use. Never reassign rows from request-supplied identifiers.
 - The service relies on short-lived Clerk JWT validation. During sign-out the private view unmounts and Clerk completes navigation. The app only forces the sign-in redirect on initial signed-out entry. Session revocation may take effect only after token expiry. No production Clerk domain has been configured.
