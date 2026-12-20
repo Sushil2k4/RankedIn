@@ -37,3 +37,39 @@ export const defaults: Preferences = {
   formats: ["Tutorial", "Course", "Documentation", "YouTube"],
   paid: false,
 };
+
+export type Priority = {
+  gap: number;
+  prerequisite: string;
+  objective: string;
+  reason: string;
+  resource: string;
+};
+export type Week = { gap: number; hours: number; milestone: string; checkpoint: string };
+export type Outline = {
+  summary: string;
+  strengths: string;
+  priorities: Priority[];
+  timeline: Week[];
+  project: string;
+  outcome: string;
+};
+export type Snapshot = {
+  candidate_id: string;
+  job_id: string;
+  title: string;
+  match: import("./types").MatchDetails;
+  prefs: Preferences;
+  outline: Outline;
+  source: "Gemini" | "Study guide" | "Illustrative demo";
+};
+export type Roadmap = Snapshot & {
+  resources: Resource[];
+  id?: string;
+  saved?: boolean;
+  completed: string[];
+  updated_at?: string;
+  created_at?: string;
+  notice?: string;
+};
+export type LibraryItem = { id: string; created_at: string; candidate_id: string; title: string };
