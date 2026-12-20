@@ -1,3 +1,4 @@
+import { library, type Library } from "./library.js";
 import { candidates } from "./profiles.js";
 import { jobs } from "./openings.js";
 import type { Setup, SetupAction } from "../src/types";
@@ -11,6 +12,7 @@ export interface Collection<T> {
   remove(id: string): Promise<void>;
 }
 export interface Workspace {
+  plans?: Library;
   candidates: Collection<Candidate>;
   jobs: Collection<Job>;
   setup(action: SetupAction, revision?: number): Promise<Setup>;
@@ -86,6 +88,7 @@ export function workspace(owner: string, token: string): Workspace {
     throw new ApiError(503, "Supabase configuration is incomplete.");
   const db = createClient(url, key, { accessToken: async () => token });
   return {
+    plans: library(db, owner, check),
     candidates: collection<Candidate>(
       db,
       owner,
