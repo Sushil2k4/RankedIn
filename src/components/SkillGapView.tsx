@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { BookOpen } from "lucide-react";
 import type { Candidate, Job, SkillGapAnalysis } from "../types";
-import { param, params, useRequest, useRemote } from "../api";
+import { demo, param, params, useRequest, useRemote } from "../api";
 import { Heading, Missing, Picker, Notice, Count, Bar, List, Empty } from "../ui";
 
 function Courses({ gap, path }: { gap: SkillGapAnalysis; path: string }) {
@@ -29,7 +29,7 @@ function Courses({ gap, path }: { gap: SkillGapAnalysis; path: string }) {
           {s}
         </div>
       ))}
-      {courses.length ? (
+      {demo ? null : courses.length ? (
         <>
           <h3>Gemini suggestions</h3>
           <p>Check course details with the provider before enrolling.</p>

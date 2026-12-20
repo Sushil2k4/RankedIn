@@ -62,9 +62,10 @@ export default function Landing() {
               {name}
             </a>
           ))}
+          <a href="/sign-up">Create Account</a>
         </nav>
-        <a className="action" href="#/home">
-          Launch app <ArrowUpRight size={17} />
+        <a className="action" href="/sign-in">
+          Sign In <ArrowUpRight size={17} />
         </a>
         <button
           id="menu"
@@ -97,7 +98,7 @@ export default function Landing() {
             <div className="ctas">
               <a
                 className="action primary"
-                href="#/home"
+                href="/demo#/home"
                 onPointerMove={(e) => {
                   if (e.pointerType === "mouse" && !matchMedia("(prefers-reduced-motion:reduce)").matches) {
                     const r = e.currentTarget.getBoundingClientRect();
@@ -111,7 +112,7 @@ export default function Landing() {
                 }}
                 onPointerLeave={(e) => (e.currentTarget.style.transform = "")}
               >
-                Launch RankedIn <ArrowUpRight size={20} />
+                Explore Demo <ArrowUpRight size={20} />
               </a>
               <a className="link" href="#engine">
                 Explore the engine <ArrowDown size={17} />

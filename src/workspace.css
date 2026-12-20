@@ -309,3 +309,16 @@
     scroll-margin-top: 90px;
   }
 }
+
+.demo-strip {
+  display:flex;
+  flex-wrap:wrap;
+  justify-content:space-between;
+  gap:8px;
+  font-size:14px;
+  color:#ffad8c;
+  padding:14px var(--pad);
+  background:#2b1c17;
+  border-bottom:1px solid #563225;
+}
+.demo-strip a {color:var(--paper);}

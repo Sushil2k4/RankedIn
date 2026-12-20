@@ -14,7 +14,7 @@ import {
   X,
   ArrowUpRight,
 } from "lucide-react";
-import { useRemote } from "./api";
+import { demo, useRemote } from "./api";
 import { Notice } from "./ui";
 import Brand from "./Brand";
 import type { Candidate, Job, TalentAnalytics } from "./types";
@@ -46,7 +46,7 @@ const sections = [
 export default function App({account}:{account?: React.ReactNode}) {
   const [open, toggle] = useState(false);
   const path = location.hash.slice(2).split("?")[0];
-  const [route, title] = sections.find(([key]) => key === path) || sections[0];
+  const [route, title] = sections.find(([key]) => key === path && (!demo || key !== "upload")) || sections[0];
   const [version, set] = useState(0);
   const refresh = () => set((v) => v + 1);
   const people = useRemote<Candidate[]>("candidates", version);
@@ -87,7 +87,7 @@ export default function App({account}:{account?: React.ReactNode}) {
           </button>
         </div>
         <nav id="tools" aria-label="Workspace" className={open ? "show" : ""}>
-          {sections.map(([key, name, Icon], index) => (
+          {sections.filter(([key])=>!demo || key !== "upload").map(([key, name, Icon], index) => (
             <div key={key}>
               {[0, 4, 7].includes(index) && (
                 <div className="tag">
@@ -107,11 +107,15 @@ export default function App({account}:{account?: React.ReactNode}) {
         </nav>
       </aside>
       <div className="desk">
+        {demo && <div className="demo-strip">
+          <strong>Read-only demo · Synthetic data</strong>
+          <a className="link" href="/#/home">Launch Workspace ↗</a>
+        </div>}
         <div className="desk-top">
           <span className="tag">
             Workspace <b>/</b> {title}
           </span>
-          <a className="link" href="#/">
+          <a className="link" href="/">
             Website <ArrowUpRight size={15} />
           </a>
         </div>
@@ -124,7 +128,7 @@ export default function App({account}:{account?: React.ReactNode}) {
                 {waiting && route !== "about" && <Notice {...waiting} />}
                 {route === "home" && <Home analytics={stats.data || null} jobs={jobs} />}
                 {route === "upload" && <Upload onCandidateAdded={refresh} />}
-                {route === "candidates" && <Candidates candidates={candidates} onAddCandidate={refresh} />}
+                {route === "candidates" && <Candidates candidates={candidates} onAddCandidate={demo ? undefined : refresh} />}
                 {route === "jobs" && <Jobs jobs={jobs} onAddJob={refresh} />}
                 {route === "ranking" && <Ranking jobs={jobs} />}
                 {route === "search" && <SearchView />}
