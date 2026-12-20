@@ -815,6 +815,22 @@ export function createApp(
     }),
   );
 
+  privateApi.get("/roadmaps",route(async(req,res,db)=>{
+    const offset=Number(req.query.offset??0);
+    if(!Number.isSafeInteger(offset)||offset<0||offset>100000)throw new ApiError(400,"Invalid page.");
+    res.json(await db.plans.list(offset));
+  }));
+  privateApi.get("/roadmaps/:id",route(async(req,res,db)=>{
+    res.json(restore(await db.plans.get(planId(req.params.id))));
+  }));
+  privateApi.patch("/roadmaps/:id",route(async(req,res,db)=>{
+    res.json(await progress(db.plans,planId(req.params.id),req.body));
+  }));
+  privateApi.delete("/roadmaps/:id",route(async(req,res,db)=>{
+    if(!await db.plans.remove(planId(req.params.id)))throw new ApiError(404,"Roadmap not found.");
+    res.json({success:true});
+  }));
+
   privateApi.use((_req, res) => res.status(404).json({ error: "Unknown endpoint." }));
   const errors: ErrorRequestHandler = (err, _req, res, _next) => {
     if (err instanceof ApiError) return res.status(err.status).json({ error: err.message });
