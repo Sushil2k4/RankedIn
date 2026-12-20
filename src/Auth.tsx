@@ -27,6 +27,7 @@ function Entrance({ children }: { children: ReactNode }) {
           <br />
           <em>workspace.</em>
         </h1>
+        <p style={{maxWidth:"36ch", marginBottom:20}}>Start with editable samples or import your own resumes. Save AI learning plans and track progress privately.</p>
         <a href="/demo#/home" className="link">
           Explore Demo ↗
         </a>

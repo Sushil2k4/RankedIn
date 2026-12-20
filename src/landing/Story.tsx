@@ -31,7 +31,7 @@ const steps = [
   ],
   [
     "Plan the next step",
-    "Use missing skills to find courses and practical exercises for each candidate.",
+    "Open Career Intelligence to turn skill gaps into a weekly learning plan with courses and practical projects.",
     "skill-gap",
   ],
 ];
@@ -184,6 +184,7 @@ export default function Story() {
         <h2>
           Find your <em>shortlist.</em>
         </h2>
+        <p style={{maxWidth:"62ch",marginBottom:28}}>Create an account to edit sample profiles, import resumes and create roles. Return to your saved data to rank and compare candidates, generate AI roadmaps and track weekly progress.</p>
         <a className="action primary" href="#/home">
           Launch Workspace <ArrowUpRight size={22} />
         </a>
