@@ -40,7 +40,7 @@ const sections = [
   ["ranking", "Rankings", ChartNoAxesColumn],
   ["search", "Skill search", Search],
   ["analytics", "Analytics", ChartPie],
-  ["skill-gap", "Skill gaps", BookOpen],
+  ["skill-gap", "Career Intelligence", BookOpen],
   ["recommend", "Job matches", Compass],
   ["about", "About the engine", Info],
 ] as const;
@@ -129,14 +129,22 @@ export default function App({ account }: { account?: React.ReactNode }) {
         </div>
         <main id="content" key={location.hash} tabIndex={-1} className="page">
           <Suspense fallback={<Notice loading />}>
-            {setup.loading && version === 0 ? <Notice loading /> : setup.data?.firstRun ? (
-            <SetupView status={setup.data} refresh={refresh} />
-          ) : waiting && version === 0 && route !== "about" ? (
+            {setup.loading && version === 0 ? (
+              <Notice loading />
+            ) : setup.data?.firstRun ? (
+              <SetupView status={setup.data} refresh={refresh} />
+            ) : waiting && version === 0 && route !== "about" ? (
               <Notice {...waiting} />
             ) : (
               <>
                 {waiting && route !== "about" && <Notice {...waiting} />}
-                {route === "home" && <><Home analytics={stats.data || null} jobs={jobs} /><Notice {...setup}/>{setup.data && <SetupView status={setup.data} refresh={refresh}/>}</>}
+                {route === "home" && (
+                  <>
+                    <Home analytics={stats.data || null} jobs={jobs} />
+                    <Notice {...setup} />
+                    {setup.data && <SetupView status={setup.data} refresh={refresh} />}
+                  </>
+                )}
                 {route === "upload" && <Upload onCandidateAdded={refresh} />}
                 {route === "candidates" && (
                   <Candidates candidates={candidates} onAddCandidate={demo ? undefined : refresh} />
