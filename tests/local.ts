@@ -1,3 +1,4 @@
+import { pageSize, type Stored } from "../backend/library";
 import { checkBudget } from "../backend/store";
 import { candidates, jobs } from "../backend/demo";
 import type { Setup } from "../src/types";
@@ -27,7 +28,7 @@ export async function localDatabase() {
           await tx.query("select set_config('request.jwt.claims',$1,true)", [
             JSON.stringify({ sub, iss: "https://picked-whale-1785.clerk.accounts.dev" }),
           ]);
-          return (await tx.query<T>(sql, args)).rows;
+          return (await tx.query<T>(sql, args, { parsers: { 1184: (value: string) => value } })).rows;
         });
       } catch (e) {
         if (e.code === "23505") throw new ApiError(409, "Duplicate ID");
@@ -73,6 +74,45 @@ export async function localDatabase() {
       };
     }
     return {
+      plans: {
+        async recent(key, since) {
+          return (
+            await query<Stored>(
+              "select * from learning_roadmaps where fingerprint=$1 and created_at >= $2 order by created_at desc limit 1",
+              [key, since],
+            )
+          )[0];
+        },
+        async draft(key, snapshot, since) {
+          await query("delete from learning_roadmaps where not saved and created_at < $1", [since]);
+          return (
+            await query<Stored>(
+              "insert into learning_roadmaps(fingerprint,snapshot) values($1,$2) returning *",
+              [key, JSON.stringify(snapshot)],
+            )
+          )[0];
+        },
+        list(offset) {
+          return query<import("../src/career").LibraryItem>(
+            "select id,created_at,snapshot->>'candidate_id' candidate_id,snapshot->>'title' title from learning_roadmaps where saved order by created_at desc,id limit $1 offset $2",
+            [pageSize, offset],
+          );
+        },
+        async get(id) {
+          return (await query<Stored>("select * from learning_roadmaps where id=$1", [id]))[0];
+        },
+        async save(id, updated, completed) {
+          return (
+            await query<Stored>(
+              "update learning_roadmaps set saved=true,completed=$1 where id=$2 and updated_at=$3 returning *",
+              [completed, id, updated],
+            )
+          )[0];
+        },
+        async remove(id) {
+          return (await query("delete from learning_roadmaps where id=$1 returning id", [id])).length > 0;
+        },
+      },
       candidates: table(
         "candidates",
         "candidate_id,name,education,skills,experience,certifications,project,email",
