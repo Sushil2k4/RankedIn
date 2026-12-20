@@ -1,3 +1,6 @@
+import { candidates } from "./profiles.js";
+import { jobs } from "./openings.js";
+import type { Setup, SetupAction } from "../src/types";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import type { Candidate, Job } from "../src/types";
 import { ApiError } from "./records.js";
@@ -10,6 +13,7 @@ export interface Collection<T> {
 export interface Workspace {
   candidates: Collection<Candidate>;
   jobs: Collection<Job>;
+  setup(action: SetupAction, revision?: number): Promise<Setup>;
   reserveAI(): Promise<void>;
 }
 
@@ -87,15 +91,24 @@ export function workspace(owner: string, token: string): Workspace {
       owner,
       "candidates",
       "candidate_id",
-      "candidate_id,name,education,experience,skills,certifications",
+      "candidate_id,name,education,experience,skills,certifications,project,email,starter",
     ),
     jobs: collection<Job>(
       db,
       owner,
       "jobs",
       "job_id",
-      "job_id,title,required_skills,minimum_experience,preferred_education",
+      "job_id,title,required_skills,minimum_experience,preferred_education,starter",
     ),
+    async setup(operation, expected_revision = 0) {
+      const result = await db.rpc("starter_workspace", {
+        operation,
+        expected_revision,
+        ...(operation === "load" ? { profiles: candidates, openings: jobs } : {}),
+      });
+      check(result);
+      return result.data;
+    },
     async reserveAI() {
       const response = await db.rpc("reserve_ai_call");
       check(response);

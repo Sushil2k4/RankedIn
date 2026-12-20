@@ -1,5 +1,7 @@
+import { candidates, jobs } from "../backend/demo";
+import type { Setup } from "../src/types";
 import { PGlite } from "@electric-sql/pglite";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import type { Collection, Workspace } from "../backend/store";
 import { ApiError } from "../backend/records";
 import type { Candidate, Job } from "../src/types";
@@ -12,7 +14,10 @@ export async function localDatabase() {
     grant usage on schema auth to authenticated;
     create function auth.jwt() returns jsonb language sql stable as
     $$ select current_setting('request.jwt.claims',true)::jsonb $$;`);
-  await db.exec(readFileSync("supabase/migrations/202612200001_workspace.sql", "utf8"));
+  for (const file of readdirSync("supabase/migrations")
+    .filter((f) => f.endsWith(".sql"))
+    .sort())
+    await db.exec(readFileSync("supabase/migrations/" + file, "utf8"));
   function connect(sub: string): Workspace {
     async function query<T>(sql: string, args: unknown[]) {
       try {
@@ -69,6 +74,16 @@ export async function localDatabase() {
     return {
       candidates: table("candidates", "candidate_id,name,education,skills,experience,certifications"),
       jobs: table("jobs", "job_id,title,required_skills,minimum_experience,preferred_education"),
+      async setup(operation, revision = 0) {
+        return (
+          await query<{ status: Setup }>("select starter_workspace($1,$2,$3,$4) status", [
+            operation,
+            revision,
+            JSON.stringify(candidates),
+            JSON.stringify(jobs),
+          ])
+        )[0].status;
+      },
       reserveAI: async () => {
         if (!(await query<{ ok: boolean }>("select reserve_ai_call() ok", []))[0].ok)
           throw new ApiError(429, "Quota");

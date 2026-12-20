@@ -14,5 +14,6 @@ function sample<T>(data: T[], key: keyof T): Collection<T> {
 export const demo: Workspace = {
   candidates: sample<Candidate>(candidates, "candidate_id"),
   jobs: sample<Job>(jobs, "job_id"),
+  setup: denied,
   reserveAI: denied,
 };
