@@ -282,7 +282,12 @@ export const catalog: Resource[] = entries.map(([skill, provider, title, url, ki
   const exam = kind === "Professional exam";
   const certificate = kind === "Completion certificate";
   return {
-    id: normalize(skill).replace(/[^a-z0-9]/g, "-") + "-" + kind.split(" ")[0].toLowerCase(),
+    id:
+      normalize(skill).replace(/[^a-z0-9]/g, "-") +
+      "-" +
+      kind.split(" ")[0].toLowerCase() +
+      "-" +
+      normalize(provider).replace(/[^a-z0-9]/g, "-"),
     skill,
     provider,
     title,
