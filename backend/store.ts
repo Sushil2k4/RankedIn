@@ -36,6 +36,9 @@ function collection<T extends Candidate | Job>(
   fields: string,
 ): Collection<T> {
   const rows = () => db.from(table);
+  const original = fields.replace(/,(project,email,)?starter$/, "");
+  // During the additive rollout only, let old installations continue to read existing records.
+  const legacy = () => collection<T>(db, owner, table, key, original);
   const missing = () => new ApiError(404, "Record not found. Refresh your workspace.");
   return {
     async list(id) {
@@ -52,6 +55,7 @@ function collection<T extends Candidate | Job>(
           .limit(500);
         if (id !== undefined) query = query.eq(key, id);
         const page = await query;
+        if (fields !== original && page.error?.code === "42703") return legacy().list(id);
         check(page);
         const data = page.data as unknown as (T & { position: number })[];
         for (const { position, ...record } of data) {
@@ -70,6 +74,13 @@ function collection<T extends Candidate | Job>(
         ? rows().update(values).eq("owner_id", owner).eq(key, id)
         : rows().insert(values);
       const response = await mutation.select(fields).maybeSingle();
+      if (fields !== original && ["42703", "PGRST204"].includes(response.error?.code)) {
+        if (values.email || values.project)
+          throw new ApiError(503, "Apply the starter migrations to save contact or project details.");
+        delete values.email;
+        delete values.project;
+        return legacy().save({ ...values, [key]: id } as unknown as T, update);
+      }
       check(response);
       if (!response.data) throw missing();
       return response.data as unknown as T;
@@ -109,6 +120,8 @@ export function workspace(owner: string, token: string): Workspace {
         expected_revision,
         ...(operation === "load" ? { profiles: candidates, openings: jobs } : {}),
       });
+      if (result.error?.code === "PGRST202")
+        throw new ApiError(503, "Starter workspace setup awaits the database migrations.");
       check(result);
       return result.data;
     },
