@@ -103,7 +103,7 @@ test("production demo and simulated Clerk workspace with isolated PostgreSQL", a
   await link("Explore Demo").click();
   await p.getByText(/Read-only demo/).waitFor();
   await link("View rankings").click();
-  await p.getByText("5 of 5 profiles").waitFor();
+  await p.getByText("20 of 20 profiles").waitFor();
   await p.getByLabel("Compare Nova Finch").check();
   await p.getByLabel("Compare Cedar Bloom").check();
   await p.locator(".compare").waitFor();
@@ -117,7 +117,7 @@ test("production demo and simulated Clerk workspace with isolated PostgreSQL", a
   await link("Skill search").click();
   await p.getByLabel("Skill", { exact: true }).fill("SQL");
   await button("Search").click();
-  await p.getByText(/^3 results/).waitFor();
+  await p.getByText(/^5 results/).waitFor();
   await p.setViewportSize({ width: 320, height: 650 });
   await snap("demo-compact");
   assert.equal(

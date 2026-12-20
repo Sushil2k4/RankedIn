@@ -127,7 +127,7 @@ test("Express and PostgreSQL with simulated identities and offline parsing", asy
   assert.deepEqual(await api("skill-gap?candidate_id=C&job_id=J", { generate: true }), { courses: [] });
   assert.match(gap.learning_recommendations[0], /React/);
   assert.equal((await api("resume-score?candidate_id=A")).breakdown.experience, 10);
-  assert.equal((await api("demo/candidates")).length, 5);
+  assert.equal((await api("demo/candidates")).length, 20);
   assert.deepEqual(await api("candidates", undefined, 200, "B"), []);
   for(const path of ["match?"+pair,"rank?job_id=J","resume-score?candidate_id=A","recommender?candidate_id=A","skill-gap?"+pair]) {
     await api(path,undefined,404,"B");
@@ -136,7 +136,7 @@ test("Express and PostgreSQL with simulated identities and offline parsing", asy
   await api("candidates/A",{...profile,candidate_id:"B"},400,"A","PUT");
   assert.deepEqual(await api("search?skill=Python&owner_id=A",undefined,200,"B"),[]);
   assert.equal((await api("analytics",undefined,200,"B")).total_candidates,0);
-  assert.equal((await api("demo/analytics")).total_candidates,5);
+  assert.equal((await api("demo/analytics")).total_candidates,20);
   for (const [path, row] of [
     ["jobs/J", job],
     ["candidates/A", profile],
