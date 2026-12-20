@@ -1,8 +1,8 @@
 // Explicit opt-in only. Never included in npm test, the web client or a deployment build.
 import { createClerkClient } from "@clerk/express";
-import { once } from "node:events";
+import { existsSync } from "node:fs";
 import { randomUUID } from "node:crypto";
-import { createApp } from "../api/index";
+import { cleanup, runTests } from "./live-suite";
 import { issuer } from "../backend/auth";
 
 async function check() {
@@ -14,6 +14,8 @@ async function check() {
   } = process.env;
   if (
     !process.argv.includes("--two-development-users") ||
+    !existsSync("dist/index.html") ||
+    (process.argv.includes("--gemini") && !process.env.GEMINI_API_KEY) ||
     !secretKey?.startsWith("sk_test_") ||
     !publishableKey?.startsWith("pk_test_") ||
     !key?.startsWith("sb_publishable_") ||
@@ -34,91 +36,28 @@ async function check() {
     console.error("Confirm the development application before creating test users.");
     throw Error();
   }
-  const server = createApp(undefined, undefined, null).listen(0, "127.0.0.1");
-  await once(server, "listening");
-  const address = server.address();
   const users: string[] = [];
-  const cleanup: Array<() => Promise<unknown>> = [];
+  const run = randomUUID();
   try {
-    if (!address || typeof address === "string") throw Error();
-    const base = "http://127.0.0.1:" + address.port + "/api/";
-    async function actor() {
+    for (let i = 1; i <= 2; i++) {
       const user = await clerk.users.createUser({
-        emailAddress: ["rankedin-" + randomUUID() + "+clerk_test@example.com"],
+        emailAddress: ["rankedin-" + run + "-" + i + "+clerk_test@example.com"],
         firstName: "Synthetic",
         lastName: "Reviewer",
         skipPasswordRequirement: true,
+        privateMetadata: { rankedInRun: run },
       });
       users.push(user.id);
-      const session = await clerk.sessions.createSession({ userId: user.id });
-      return async (path: string, status = 200, method = "GET", body?: object) => {
-        const { jwt } = await clerk.sessions.getToken(session.id);
-        const res = await fetch(base + path, {
-          method,
-          headers: { Authorization: "Bearer " + jwt, "Content-Type": "application/json" },
-          body: JSON.stringify(body),
-        });
-        if (res.status !== status) {
-          console.error(method, path, "unexpected HTTP status", res.status);
-          throw Error();
-        }
-        return res.json();
-      };
     }
-    const a = await actor();
-    if ((await a("candidates")).length || (await a("jobs")).length) throw Error();
-    const b = await actor();
-    for (const [path, profile] of [
-      [
-        "candidates",
-        {
-          candidate_id: "TEST",
-          name: "Synthetic",
-          education: "Master",
-          experience: 4,
-          skills: ["SQL"],
-          certifications: [],
-        },
-      ],
-      [
-        "jobs",
-        {
-          job_id: "TEST",
-          title: "Demo",
-          preferred_education: "Master",
-          minimum_experience: 4,
-          required_skills: ["SQL"],
-        },
-      ],
-    ] as const) {
-      await a(path, 201, "POST", profile);
-      cleanup.push(() => a(path + "/TEST", 200, "DELETE"));
-      if ((await b(path)).length) throw Error();
-      await b(path + "/TEST", 404, "PUT", profile);
-      await b(path + "/TEST", 404, "DELETE");
-    }
-    if ((await a("rank?job_id=TEST"))[0]?.match_details.score !== 100) throw Error();
-    console.log("Live API persistence, ranking and cross-user checks passed.");
+    await runTests(clerk, users, process.argv.includes("--gemini"));
   } finally {
-    let failed = false;
-    for (const remove of cleanup)
-      await remove().catch(() => {
-        failed = true;
-      });
-    for (const id of users)
-      await clerk.users.deleteUser(id).catch(() => {
-        failed = true;
-      });
-    server.close();
-    if (failed) {
-      console.error(
-        "Cleanup incomplete. Review this run's synthetic users and their TEST rows in both dashboards.",
-      );
-      process.exitCode = 1;
-    }
+    await cleanup(clerk, users);
   }
 }
+
 check().catch(() => {
-  console.error("Live check stopped. Verify the opt-in flag, development configuration and migration.");
+  console.error(
+    "Live test stopped. Check the test stage, local port, browser and development configuration.",
+  );
   process.exitCode = 1;
 });

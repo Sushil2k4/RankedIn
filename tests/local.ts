@@ -79,5 +79,9 @@ export async function localDatabase() {
     if (!["test.A.session", "test.B.session"].includes(token)) throw new ApiError(401, "Invalid session");
     return token.split(".")[1];
   };
-  return { db, app: (ai: Parameters<typeof createApp>[2] = null) => createApp(mockAuth, connect, ai) };
+  return {
+    db,
+    connect,
+    app: (ai: Parameters<typeof createApp>[2] = null) => createApp(mockAuth, connect, ai),
+  };
 }
