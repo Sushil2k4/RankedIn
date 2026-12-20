@@ -4,31 +4,40 @@ import { mkdtempSync, rmSync, existsSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { tmpdir } from "node:os";
 import { once } from "node:events";
+import { build } from "vite";
+import { localDatabase } from "./local";
 import express from "express";
 import { chromium } from "playwright-core";
 import { AxeBuilder } from "@axe-core/playwright";
 
-test("production client against a disposable local API", async (t) => {
-  const cwd = process.cwd(),
-    dist = resolve("dist");
+test("production demo and simulated Clerk workspace with isolated PostgreSQL", async (t) => {
+  const dist = resolve("dist");
   assert.ok(existsSync(join(dist, "index.html")), "Run npm run build first");
   const screenshots = process.env.SCREENSHOTS;
   const temp = mkdtempSync(join(tmpdir(), "rankedin-ui-"));
-  process.chdir(temp);
-  delete process.env.GEMINI_API_KEY;
-  process.env.RANKEDIN_DATA_DIR = join(temp, "test-only");
-  t.after(() => {
-    process.chdir(cwd);
-    rmSync(temp, { recursive: true, force: true });
+  t.after(() => rmSync(temp, { recursive: true, force: true }));
+  const local = await localDatabase();
+  t.after(() => local.db.close());
+  await build({
+    logLevel: "error",
+    build: { outDir: temp, emptyOutDir: false },
+    define: { "import.meta.env.VITE_CLERK_PUBLISHABLE_KEY": JSON.stringify("local-test") },
+    resolve: { alias: { "@clerk/react": resolve("tests/clerk.fixture.tsx") } },
   });
-  const { default: app } = await import("../api/index.ts");
-  app.use(express.static(dist));
+  let publicBuild = true;
+  const app = local.app();
+  const assets = express.static(dist);
+  const fixture = express.static(temp);
+  app.use((req, res, next) => (publicBuild ? assets(req, res, next) : next()));
+  app.use((req, res, next) => (!publicBuild ? fixture(req, res, next) : next()));
+  app.get("*", (_req, res) => res.sendFile(join(publicBuild ? dist : temp, "index.html")));
   const server = app.listen(0, "127.0.0.1");
   await once(server, "listening");
   t.after(() => server.close());
   const address = server.address();
   assert.ok(address && typeof address !== "string");
   const url = "http://127.0.0.1:" + address.port + "/";
+  process.env.APP_ORIGINS = url.slice(0, -1);
   const browser = await chromium.launch({
     channel: process.env.CHROME_CHANNEL || "chrome",
     args: ["--enable-unsafe-swiftshader"],
@@ -89,7 +98,46 @@ test("production client against a disposable local API", async (t) => {
   await p.locator(".example .board-grid button").first().click();
   await p.locator(".example .evidence").waitFor();
   await snap("demo");
-  await p.locator(".mast .action").click();
+  const requests: string[] = [];
+  p.on("request", (r) => requests.push(new URL(r.url()).pathname));
+  await link("Explore Demo").click();
+  await p.getByText(/Read-only demo/).waitFor();
+  await link("View rankings").click();
+  await p.getByText("5 of 5 profiles").waitFor();
+  await p.getByLabel("Compare Nova Finch").check();
+  await p.getByLabel("Compare Cedar Bloom").check();
+  await p.locator(".compare").waitFor();
+  await snap("demo-comparison");
+  await link("Job openings").click();
+  assert.equal(await button("New job").count(), 0);
+  await link("Analytics").click();
+  await p.getByText("Top skills").waitFor();
+  await link("Candidates").click();
+  assert.equal(await button("Add manually").count(), 0);
+  await link("Skill search").click();
+  await p.getByLabel("Skill", { exact: true }).fill("SQL");
+  await button("Search").click();
+  await p.getByText(/^3 results/).waitFor();
+  await p.setViewportSize({ width: 320, height: 650 });
+  await snap("demo-compact");
+  assert.equal(
+    requests.some((path) => path.startsWith("/api/") && !path.startsWith("/api/demo/")),
+    false,
+  );
+  assert.equal(
+    requests.some((path) => path.includes("/Auth-")),
+    false,
+  );
+  await p.setViewportSize({ width: 1440, height: 900 });
+  if (!process.env.VITE_CLERK_PUBLISHABLE_KEY) {
+    await p.goto(url + "#/home");
+    await p.getByText(/Sign-in is unavailable/).waitFor();
+    assert.equal(await p.locator(".workspace").count(), 0);
+    await snap("auth-unconfigured");
+  }
+  publicBuild = false;
+  await p.goto(url + "#/home");
+  await p.reload();
   await link("Import resume").click();
   await p
     .locator("input[type=file]")
@@ -110,6 +158,7 @@ test("production client against a disposable local API", async (t) => {
   await audit("upload");
   await button("Save candidate").click();
   await p.getByText("Candidate saved").waitFor();
+  await p.reload();
   await link("Candidates").click();
   await button("Add manually").click();
   await p.locator("input[name=id]").fill("B");
@@ -148,8 +197,10 @@ test("production client against a disposable local API", async (t) => {
   await snap("courses");
   await audit("courses");
   await link("Job matches").click();
-  await p.getByLabel("Candidate").selectOption("B");
-  await link("Explore skill gaps →").click();
+  await p.getByRole("heading", { name: "Job matches", exact: true }).waitFor();
+  await p.locator("main select").selectOption("B");
+  await p.locator('a[href*="skill-gap?candidate_id=B"]').click();
+  await snap("gap");
   await p.getByText(/Example Beta · Software engineer/).waitFor();
   await link("Skill search").click();
   await p.getByLabel("Skill", { exact: true }).fill("SQL");
@@ -180,7 +231,7 @@ test("production client against a disposable local API", async (t) => {
   await p.waitForFunction(
     () => Math.abs(document.getElementById("workflow")!.getBoundingClientRect().top) < 4,
   );
-  await link("Launch app").click();
+  await p.goto(url + "#/home");
   await button("Workspace menu").click();
   await link("Rankings").click();
   await p.getByText("2 of 2 profiles").waitFor();
@@ -215,7 +266,7 @@ test("production client against a disposable local API", async (t) => {
   await snap("poster");
   await p.setViewportSize({ width: 320, height: 650 });
   await snap("compact");
-  await link("Launch app").click();
+  await p.goto(url + "#/home");
   await p.getByText("Talent overview").waitFor();
   for (const route of [
     "upload",
@@ -233,5 +284,23 @@ test("production client against a disposable local API", async (t) => {
     await p.locator("h1").waitFor();
     await snap("compact-" + route);
   }
+  await p.setViewportSize({ width: 1440, height: 900 });
+  await link("Candidates").click();
+  await p.getByRole("button", { name: /Example Alpha/ }).click();
+  await button("Edit").click();
+  await p.locator("input[name=name]").fill("Edited Sample");
+  await button("Save candidate").click();
+  await p.getByRole("button", { name: /Edited Sample/ }).click();
+  await button("Delete").click();
+  await button("Confirm delete").click();
+  await p.getByText("1 profiles").waitFor();
+  await link("Job openings").click();
+  await button("Edit").click();
+  await p.locator("input[name=title]").fill("Edited job");
+  await button("Save job").click();
+  await p.getByText("Edited job saved.").waitFor();
+  await button("Delete").click();
+  await button("Confirm delete").click();
+  await p.getByText("0 total").waitFor();
   assert.deepEqual(errors, []);
 });

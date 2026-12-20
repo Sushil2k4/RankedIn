@@ -1,0 +1,95 @@
+.entrance {
+  min-height: 100svh;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(380px, 1fr);
+  align-items: center;
+  padding: clamp(24px, 7vw, 140px);
+  background: radial-gradient(ellipse at 20% 50%, #2b1b16, transparent 55%), var(--ink);
+}
+.entrance > section {
+  position: relative;
+  isolation: isolate;
+}
+.entrance > section > h1 {
+  font-size: clamp(52px, 6.6vw, 140px);
+  line-height: 0.94;
+  letter-spacing: -0.07em;
+  margin: 24vh 0 36px;
+}
+.entrance > section > h1 em {
+  font:
+    italic 1.12em/0.9 "Instrument Serif",
+    serif;
+  color: var(--soft);
+  letter-spacing: -0.035em;
+}
+.gate-art {
+  position: absolute;
+  width: min(45vw, 660px);
+  inset: 0 auto 0 -10%;
+  z-index: -1;
+  background: center / contain no-repeat url(/layers-640.webp);
+  mask-image: radial-gradient(ellipse, #0009, transparent 73%);
+}
+.gate-form {
+  display: grid;
+  justify-items: center;
+  min-width: 0;
+}
+.gate-form > [role="alert"] {
+  max-width: 28em;
+  line-height: 1.7;
+}
+.gate-form > [role="alert"] button {
+  margin-top: 20px;
+}
+.gate-card {
+  border: 1px solid #423935;
+}
+.gate-avatar {
+  outline: 1px solid var(--hot);
+  outline-offset: 3px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .gate-form,
+  .entrance > section {
+    animation: gate-enter 0.7s cubic-bezier(0.15, 0.8, 0.22, 1) both;
+  }
+  .gate-art {
+    animation: gate-drift 12s ease-in-out alternate infinite;
+  }
+  @keyframes gate-enter {
+    from {
+      opacity: 0;
+      transform: translateY(18px);
+    }
+  }
+  @keyframes gate-drift {
+    to {
+      transform: translateY(-3%) rotate(5deg);
+    }
+  }
+}
+@media (max-width: 800px) {
+  .entrance {
+    grid-template-columns: minmax(0, 1fr);
+    align-content: center;
+    gap: 36px;
+    padding: 32px 14px;
+  }
+  .entrance > section {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .entrance .brand {
+    font-size: 21px;
+  }
+  .entrance > section > h1,
+  .gate-art {
+    display: none;
+  }
+  .gate-form > * {
+    max-width: 100%;
+  }
+}

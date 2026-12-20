@@ -293,3 +293,8 @@
     font-size: 20px;
   }
 }
+
+@media (min-width: 901px) and (max-width: 1160px) {
+  .mast nav {gap:16px;}
+  .mast nav a {font-size:13px;}
+}

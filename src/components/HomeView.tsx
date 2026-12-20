@@ -1,7 +1,7 @@
 import { ArrowUpRight, FileUp } from "lucide-react";
 import type { TalentAnalytics, Job } from "../types";
 import { Count, Bar, Empty } from "../ui";
-import { params } from "../api";
+import { demo, params } from "../api";
 import "./overview.css";
 export default function HomeView({ analytics, jobs }: { analytics: TalentAnalytics | null; jobs: Job[] }) {
   if (!analytics) return null;
@@ -11,10 +11,12 @@ export default function HomeView({ analytics, jobs }: { analytics: TalentAnalyti
         <div className="tag hot">Recruitment workspace</div>
         <h1>Talent overview</h1>
         <div className="actions">
-          <a className="action primary" href="#/upload">
-            Import resume <FileUp size={17} />
-          </a>
-          <a className="action" href="#/ranking">
+          {!demo && (
+            <a className="action primary" href="#/upload">
+              Import resume <FileUp size={17} />
+            </a>
+          )}
+          <a className={demo ? "action primary" : "action"} href="#/ranking">
             View rankings <ArrowUpRight size={17} />
           </a>
         </div>
@@ -51,9 +53,11 @@ export default function HomeView({ analytics, jobs }: { analytics: TalentAnalyti
         <section className="stack">
           <div className="between">
             <h2>Open roles</h2>
-            <a className="link hot" href="#/jobs?add=1">
-              New job +
-            </a>
+            {!demo && (
+              <a className="link hot" href="#/jobs?add=1">
+                New job +
+              </a>
+            )}
           </div>
           {jobs.length ? (
             <div>

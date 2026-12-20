@@ -7,3 +7,7 @@ coverage/
 .env*
 !.env.example
 .local-data/
+.vercel/
+*.pem
+*.key
+*.env

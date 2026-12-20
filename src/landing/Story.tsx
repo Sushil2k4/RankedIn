@@ -185,7 +185,7 @@ export default function Story() {
           Find your <em>shortlist.</em>
         </h2>
         <a className="action primary" href="#/home">
-          Launch RankedIn <ArrowUpRight size={22} />
+          Launch Workspace <ArrowUpRight size={22} />
         </a>
         <a className="link" href="#overview">
           Back to top ↑

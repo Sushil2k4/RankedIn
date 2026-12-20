@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Plus } from "lucide-react";
-import { param } from "../api";
+import { demo, param } from "../api";
 import type { Candidate } from "../types";
 import { Heading, Missing } from "../ui";
 import ProfileForm from "./ProfileForm";
@@ -11,7 +11,7 @@ export default function CandidatesView({
   onAddCandidate,
 }: {
   candidates: Candidate[];
-  onAddCandidate: (c: Candidate) => void;
+  onAddCandidate: () => void;
 }) {
   const [add, toggle] = useState(param("add") === "1"),
     [saved, set] = useState("");
@@ -52,25 +52,27 @@ export default function CandidatesView({
       <Heading
         title="Candidates"
         actions={
-          <button className="action primary" onClick={() => toggle(!add)}>
-            {add ? (
-              "Cancel"
-            ) : (
-              <>
-                Add manually <Plus size={17} />
-              </>
-            )}
-          </button>
+          !demo && (
+            <button className="action primary" onClick={() => toggle(!add)}>
+              {add ? (
+                "Cancel"
+              ) : (
+                <>
+                  Add manually <Plus size={17} />
+                </>
+              )}
+            </button>
+          )
         }
       >
         Open a profile to see all skills, certifications and resume strength.
       </Heading>
-      {add && (
+      {!demo && add && (
         <div className="panel">
           <ProfileForm
             onSaved={(c) => {
               toggle(false);
-              onAddCandidate(c);
+              onAddCandidate();
               set(c.name);
             }}
           />
@@ -128,11 +130,13 @@ export default function CandidatesView({
       </div>
       <div className="between" style={{ marginBlock: 24 }}>
         <span className="tag">{rows.length} profiles</span>
-        <a className="link" href="#/upload">
-          Import a resume →
-        </a>
+        {!demo && (
+          <a className="link" href="#/upload">
+            Import a resume →
+          </a>
+        )}
       </div>
-      {!candidates.length ? <Missing people /> : <People items={rows} />}
+      {!candidates.length ? <Missing people /> : <People items={rows} refresh={onAddCandidate} />}
     </>
   );
 }

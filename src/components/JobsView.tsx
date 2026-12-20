@@ -1,36 +1,50 @@
 import { useState } from "react";
 import { Plus, ArrowUpRight } from "lucide-react";
 import type { Job } from "../types";
-import { request, terms, param, params } from "../api";
+import { RecordActions } from "./RecordActions";
+import { demo, useRequest, terms, param, params } from "../api";
 import { Heading, Notice, List, Empty } from "../ui";
 
-export default function JobsView({ jobs, onAddJob }: { jobs: Job[]; onAddJob: (job: Job) => void }) {
+export default function JobsView({ jobs, onAddJob }: { jobs: Job[]; onAddJob: () => void }) {
+  const request = useRequest();
   const [open, toggle] = useState(param("add") === "1" || !jobs.length),
     [busy, setBusy] = useState(false);
   const [skills, change] = useState(""),
     [error, fail] = useState(""),
     [added, setAdded] = useState<Job>();
+  const [editing, edit] = useState<Job>();
+  function editor(open: boolean, job?: Job) {
+    edit(job);
+    change(job?.required_skills.join(", ") || "");
+    fail("");
+    setAdded(undefined);
+    toggle(open);
+    if (open) window.scrollTo(0, 0);
+  }
   const required = terms(skills);
   return (
     <>
       <Heading
         title="Job openings"
         actions={
-          <button className="action primary" onClick={() => toggle(!open)}>
-            {open ? (
-              "Close editor"
-            ) : (
-              <>
-                New job <Plus size={17} />
-              </>
-            )}
-          </button>
+          !demo && (
+            <button className="action primary" disabled={busy} onClick={() => editor(!open)}>
+              {open ? (
+                "Close editor"
+              ) : (
+                <>
+                  New job <Plus size={17} />
+                </>
+              )}
+            </button>
+          )
         }
       >
         Define the criteria used to rank each candidate.
       </Heading>
-      {open && (
+      {!demo && open && (
         <form
+          key={editing?.job_id || "new"}
           className="panel stack"
           onSubmit={async (e) => {
             e.preventDefault();
@@ -41,14 +55,20 @@ export default function JobsView({ jobs, onAddJob }: { jobs: Job[]; onAddJob: (j
             fail("");
             setBusy(true);
             try {
-              const { job } = await request<{ job: Job }>("jobs", {
-                job_id: get("id"),
-                title: get("title"),
-                minimum_experience: Number(get("years")),
-                preferred_education: get("education"),
-                required_skills: required,
-              });
-              onAddJob(job);
+              const { job } = await request<{ job: Job }>(
+                editing ? "jobs/" + editing.job_id : "jobs",
+                {
+                  job_id: get("id"),
+                  title: get("title"),
+                  minimum_experience: Number(get("years")),
+                  preferred_education: get("education"),
+                  required_skills: required,
+                },
+                undefined,
+                editing ? "PUT" : "POST",
+              );
+              onAddJob();
+              edit(undefined);
               setAdded(job);
               toggle(false);
               change("");
@@ -59,12 +79,15 @@ export default function JobsView({ jobs, onAddJob }: { jobs: Job[]; onAddJob: (j
             }
           }}
         >
-          <h2>New job requirements</h2>
+          <h2>{editing ? "Edit job requirements" : "New job requirements"}</h2>
           <div className="split">
             <label>
               Job ID
               <input
                 name="id"
+                readOnly={!!editing}
+                defaultValue={editing?.job_id}
+                maxLength={64}
                 pattern="[A-Za-z0-9_\-]+"
                 title="Use letters, digits, underscores or hyphens"
                 placeholder="ENG-01"
@@ -73,15 +96,35 @@ export default function JobsView({ jobs, onAddJob }: { jobs: Job[]; onAddJob: (j
             </label>
             <label>
               Job title
-              <input name="title" placeholder="Frontend engineer" required />
+              <input
+                name="title"
+                defaultValue={editing?.title}
+                maxLength={160}
+                placeholder="Frontend engineer"
+                required
+              />
             </label>
             <label>
               Minimum years of experience
-              <input type="number" name="years" min="0" step="any" required defaultValue={0} />
+              <input
+                type="number"
+                name="years"
+                min="0"
+                step="any"
+                required
+                max={100}
+                defaultValue={editing?.minimum_experience ?? 0}
+              />
             </label>
             <label>
               Preferred education
-              <input name="education" placeholder="Any" list="degrees" />
+              <input
+                name="education"
+                defaultValue={editing?.preferred_education}
+                maxLength={300}
+                placeholder="Any"
+                list="degrees"
+              />
             </label>
             <datalist id="degrees">
               {["Any", "High School", "Bachelor", "Master", "PhD"].map((d) => (
@@ -134,6 +177,17 @@ export default function JobsView({ jobs, onAddJob }: { jobs: Job[]; onAddJob: (j
             </a>
           </div>
           <List items={j.required_skills} />
+          {!demo && !busy && (
+            <RecordActions
+              path={"jobs/" + j.job_id}
+              label={j.title}
+              edit={() => editor(true, j)}
+              refresh={() => {
+                editor(false);
+                onAddJob();
+              }}
+            />
+          )}
         </article>
       ))}
       {!jobs.length && <Empty>Create your first role using the job editor.</Empty>}
