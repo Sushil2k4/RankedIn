@@ -62,8 +62,8 @@ test("mock Gemini extraction and courses, quota, redaction and Express restart",
         if(providerStatus)throw Object.assign(new Error("sensitive provider details"),{status:providerStatus});
         return {
           text: JSON.stringify(
-            contents.startsWith("Suggest")
-              ? ["Sample course"]
+            contents.startsWith("Plan practice")
+              ? {summary:"Practice React",strengths:"Start with elements",priorities:[{gap:0,resource:"react-documentation-react",reason:"Official examples",objective:"Render lists",prerequisite:"JavaScript"}],timeline:Array.from({length:4},()=>({gap:0,hours:5,milestone:"Implement a list",checkpoint:"Test the empty state"})),project:"Build a task list",outcome:"Reusable component"}
               : {
                   name: "Example",
                   education: "Bachelor",
@@ -114,7 +114,7 @@ test("mock Gemini extraction and courses, quota, redaction and Express restart",
   const { api } = await start();
   assert.equal((await (await api("candidates")).json())[0].name, "Edited");
   const path = "skill-gap?candidate_id=A&job_id=J";
-  assert.deepEqual(await (await api(path, { generate: true })).json(), { courses: ["Sample course"] });
+  assert.deepEqual(await (await api(path, { generate: true })).json(), { courses: ["React · Quick Start · React"] });
   assert.match(prompts[1], /React/);
   assert.doesNotMatch(prompts[1], /Sample resume|Edited|SQL/);
   for (const status of [429,503,500]){
