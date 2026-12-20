@@ -5,6 +5,9 @@
 export interface Candidate {
   candidate_id: string;
   name: string;
+  email?: string;
+  project?: string;
+  starter?: boolean;
   education: string;
   skills: string[];
   experience: number;
@@ -12,6 +15,7 @@ export interface Candidate {
 }
 
 export interface Job {
+  starter?: boolean;
   job_id: string;
   title: string;
   required_skills: string[];
@@ -90,3 +94,14 @@ export interface TalentAnalytics {
   certification_distribution: { [key: string]: number };
   hiring_readiness_metrics: { [key: string]: number };
 }
+
+export type SetupAction = "status" | "load" | "remove" | "empty";
+export type Setup = {
+  firstRun: boolean;
+  revision: number;
+  loaded: boolean;
+  candidates: number;
+  jobs: number;
+  addedCandidates: number;
+  addedJobs: number;
+};

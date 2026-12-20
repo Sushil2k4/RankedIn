@@ -94,7 +94,7 @@ export default function Landing() {
                 </span>
               </span>
             </h1>
-            <p>Turn complex resumes into clear candidate rankings with transparent, skill-based matching.</p>
+            <p>Explore transparent rankings in a read-only demo. Sign in to edit your own private workspace.</p>
             <div className="ctas">
               <a
                 className="action primary"

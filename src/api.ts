@@ -19,7 +19,8 @@ export function useRequest() {
         if (!demo && !token) throw new Error("Your session expired. Sign in again.");
         return fetch((demo ? "/api/demo/" : "/api/") + url, {
           signal: signal ? AbortSignal.any([timeout, signal]) : timeout,
-          credentials: "omit",
+          // Protected previews require the Vercel session. Express still verifies an explicit bearer token.
+          credentials: "same-origin",
           headers: {
             ...(body ? { "Content-Type": "application/json" } : {}),
             ...(token ? { Authorization: "Bearer " + token } : {}),

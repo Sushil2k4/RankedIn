@@ -57,3 +57,25 @@ test("PostgreSQL migration enforces owner isolation, constraints, stable order a
   await login("user_B");
   assert.deepEqual(await reserve(), { ok: true });
 });
+
+import { localDatabase } from "./local";
+test("persistent budgets, generation lease and owner-scoped library", async (t) => {
+  const local = await localDatabase();
+  t.after(() => local.db.close());
+  const a = local.connect("A"),
+    b = local.connect("B");
+  await a.reserveAI(true);
+  await assert.rejects(local.connect("A").reserveAI(true), /45 seconds/);
+  for (let n = 0; n < 9; n++) await b.reserveAI();
+  await assert.rejects(a.reserveAI(), /minute/);
+  const plan = await a.plans.draft("0".repeat(64), { title: "Private" } as any, new Date(0).toISOString());
+  const saved = await a.plans.save(plan.id, plan.updated_at, ["week-1"]);
+  assert.ok(saved);
+  assert.equal((await local.connect("A").plans.list(0)).length, 1);
+  assert.deepEqual(await b.plans.list(0), []);
+  assert.equal(await b.plans.get(plan.id), undefined);
+  assert.equal(await b.plans.save(plan.id, saved.updated_at, []), undefined);
+  assert.equal(await b.plans.remove(plan.id), false);
+  assert.deepEqual((await a.plans.get(plan.id)).completed, ["week-1"]);
+  assert.equal(await a.plans.remove(plan.id), true);
+});

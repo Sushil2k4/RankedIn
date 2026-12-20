@@ -16,6 +16,8 @@ export default function HomeView({ analytics, jobs }: { analytics: TalentAnalyti
               Import resume <FileUp size={17} />
             </a>
           )}
+          {!demo && !jobs.length && <a className="action" href="#/jobs?add=1">Create your first job opening</a>}
+          {!jobs.length && <a className="link" href="#/about">Explore the ranking engine</a>}
           <a className={demo ? "action primary" : "action"} href="#/ranking">
             View rankings <ArrowUpRight size={17} />
           </a>

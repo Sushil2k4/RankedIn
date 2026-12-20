@@ -12,7 +12,28 @@ export default function RankingView({ jobs }: { jobs: Job[] }) {
   const [filter, search] = useState(""),
     [min, limit] = useState(""),
     [sort, order] = useState("rank");
-  const [ids, set] = useState<string[]>([]);
+  const [ids, set] = useState<string[]>(() =>
+    Array.from(
+      new Set(
+        param("compare")
+          .split(",")
+          .filter((id) => /^[a-zA-Z0-9_-]{1,64}$/.test(id)),
+      ),
+    ).slice(0, 2),
+  );
+  // Opaque selection only. Recompute ranks from authorized records when a bookmark is opened.
+  useEffect(() => {
+    if (!results.data) return;
+    const valid = ids.filter((id) => results.data.some((row) => row.candidate_id === id));
+    if (valid.length !== ids.length) set(valid);
+    if (job)
+      history.replaceState(
+        history.state,
+        "",
+        "#/ranking?" +
+          params({ job_id: job.job_id, ...(valid.length === 2 ? { compare: valid.join(",") } : {}) }),
+      );
+  }, [results.data, job, ids]);
   const pool = results.data || [];
   const rows = pool
     .filter(
@@ -34,12 +55,13 @@ export default function RankingView({ jobs }: { jobs: Job[] }) {
         block: "start",
         behavior: matchMedia("(prefers-reduced-motion:reduce)").matches ? "instant" : "smooth",
       });
-  }, [ids]);
+  }, [ids, results.data]);
   const compare = pool.filter((r) => ids.includes(r.candidate_id));
   return (
     <>
       <Heading title="Candidate rankings">
-        See what contributes to each match. Select two profiles to compare them.
+        See what contributes to each match. Select two profiles to compare them. Bookmark the comparison to
+        reopen it with current scores.
       </Heading>
       {!job ? (
         <Missing roles />

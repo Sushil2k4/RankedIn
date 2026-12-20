@@ -13,6 +13,7 @@
     "test": "tsx --test tests/api.test.ts tests/store.test.ts tests/database.test.ts tests/security.test.ts",
     "import": "tsx scripts/import.ts",
     "audit:secrets": "node scripts/check-secrets.mjs",
+    "test:function": "tsc api/index.ts --module esnext --target es2022 --moduleResolution bundler --skipLibCheck --outDir build/function && node --input-type=module -e \"const {default:app}=await import('./build/function/api/index.js'); if(!app.listen) process.exit(1)\"",
     "test:live": "tsx scripts/check-live.ts",
     "test:browser": "tsx --test tests/browser.test.ts"
   },

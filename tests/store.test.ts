@@ -54,3 +54,44 @@ test("Supabase SDK uses the scoped session, stable pages, confirmed mutations an
   assert.deepEqual(await calls[2].json(), profile);
   assert.equal((await calls[3].json()).candidate_id, undefined);
 });
+
+import { evaluateCandidateMatch, projectMatch } from "../src/match";
+import { candidates, jobs } from "../backend/demo";
+test("projections change selected gaps only and every role has a range of matches", () => {
+  const c = { ...profile, education: "Bachelor", experience: 2 };
+  const j = {
+    ...jobs[0],
+    required_skills: ["SQL", "Docker", "Java", "React"],
+    minimum_experience: 4,
+    preferred_education: "Master",
+  };
+  const previous = evaluateCandidateMatch(c, j);
+  assert.equal(projectMatch(c, j, ["Docker", "Other"]).score, previous.score + 17.5);
+  assert.equal(projectMatch(c, j, previous.missing_skills).score, 85);
+  assert.deepEqual(c.skills, ["SQL"]);
+  assert.equal(evaluateCandidateMatch({ ...c, name: "Different" }, j).score, previous.score);
+  assert.equal(new Set(candidates.map((c) => c.email)).size, 20);
+  for (const j of jobs) {
+    const scores = candidates.map((c) => evaluateCandidateMatch(c, j).score);
+    assert.equal(Math.max(...scores), 100);
+    assert.ok(Math.min(...scores) <= 30 && scores.some((s) => s > 30 && s < 90));
+  }
+});
+import { catalog, resources, known } from "../backend/catalog";
+import { defaults } from "../src/career";
+test("catalog covers all roles, distinguishes searches, requires paid opt-in and restricts destinations", () => {
+  assert.equal(new Set(catalog.map((r) => r.id)).size, catalog.length);
+  for (const skill of jobs.flatMap((j) => j.required_skills)) assert.ok(known(skill), skill);
+  for (const row of catalog) {
+    const url = new URL(row.url);
+    assert.equal(url.protocol, "https:");
+    assert.ok(!url.username && !url.password && row.checked);
+    assert.ok(!url.hostname.endsWith(".local"));
+  }
+  assert.ok(resources("K8S", 0, { ...defaults, paid: true }).some((r) => r.kind === "Professional exam"));
+  assert.ok(!resources("aws", 0, defaults).some((r) => r.price === "Paid"));
+  const search = resources("javascript:alert(1)&x", 0, defaults)[0];
+  assert.equal(new URL(search.url).origin, "https://www.youtube.com");
+  assert.equal(search.checked, undefined);
+  assert.equal(known(" react.JS "), "React");
+});

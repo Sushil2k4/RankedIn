@@ -13,6 +13,8 @@ function Details({ person }: { person: Candidate }) {
   return (
     <div className="split panel">
       <div className="stack">
+        {person.project && <><h3>Recent project</h3><p>{person.project}</p></>}
+        {person.email && <p>{person.email}</p>}
         <h3>Skills</h3>
         <List items={person.skills} />
         <h3>Certifications</h3>
@@ -63,7 +65,7 @@ function Person({ person, refresh }: { person: Candidate; refresh?: () => void }
         onClick={() => set(!open)}
       >
         <span>
-          <span className="tag hot">{person.candidate_id}</span>
+          <span className="tag hot">{person.candidate_id}{person.starter && " · Sample"}</span>
           <br />
           <strong>{person.name}</strong> · {person.experience} yrs
           <br />

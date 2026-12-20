@@ -5,6 +5,11 @@ export const issuer = "https://picked-whale-1785.clerk.accounts.dev";
 
 export function origins() {
   const local = "http://127.0.0.1:3000,http://localhost:3000";
+  if (process.env.VERCEL_ENV === "preview") {
+    return [process.env.VERCEL_URL, process.env.VERCEL_BRANCH_URL]
+      .filter((host) => /^[a-z0-9-]+\.vercel\.app$/i.test(host || ""))
+      .map((host) => "https://" + host);
+  }
   return (
     process.env.APP_ORIGINS || (process.env.VERCEL || process.env.NODE_ENV === "production" ? "" : local)
   )

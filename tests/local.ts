@@ -1,5 +1,9 @@
+import { pageSize, type Stored } from "../backend/library";
+import { checkBudget } from "../backend/store";
+import { candidates, jobs } from "../backend/demo";
+import type { Setup } from "../src/types";
 import { PGlite } from "@electric-sql/pglite";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import type { Collection, Workspace } from "../backend/store";
 import { ApiError } from "../backend/records";
 import type { Candidate, Job } from "../src/types";
@@ -12,7 +16,10 @@ export async function localDatabase() {
     grant usage on schema auth to authenticated;
     create function auth.jwt() returns jsonb language sql stable as
     $$ select current_setting('request.jwt.claims',true)::jsonb $$;`);
-  await db.exec(readFileSync("supabase/migrations/202612200001_workspace.sql", "utf8"));
+  for (const file of readdirSync("supabase/migrations")
+    .filter((f) => f.endsWith(".sql"))
+    .sort())
+    await db.exec(readFileSync("supabase/migrations/" + file, "utf8"));
   function connect(sub: string): Workspace {
     async function query<T>(sql: string, args: unknown[]) {
       try {
@@ -21,7 +28,7 @@ export async function localDatabase() {
           await tx.query("select set_config('request.jwt.claims',$1,true)", [
             JSON.stringify({ sub, iss: "https://picked-whale-1785.clerk.accounts.dev" }),
           ]);
-          return (await tx.query<T>(sql, args)).rows;
+          return (await tx.query<T>(sql, args, { parsers: { 1184: (value: string) => value } })).rows;
         });
       } catch (e) {
         if (e.code === "23505") throw new ApiError(409, "Duplicate ID");
@@ -55,7 +62,7 @@ export async function localDatabase() {
             : "insert into " + name + "(" + fields + ") values ($1," + params.join(",") + ")";
           const [result] = await query<T>(
             statement + " returning " + fields,
-            fields.split(",").map((c) => row[c]),
+            fields.split(",").map((c) => row[c] ?? null),
           );
           if (!result) throw new ApiError(404, "Not found");
           return result;
@@ -67,11 +74,64 @@ export async function localDatabase() {
       };
     }
     return {
-      candidates: table("candidates", "candidate_id,name,education,skills,experience,certifications"),
+      plans: {
+        async recent(key, since) {
+          return (
+            await query<Stored>(
+              "select * from learning_roadmaps where fingerprint=$1 and created_at >= $2 order by created_at desc limit 1",
+              [key, since],
+            )
+          )[0];
+        },
+        async draft(key, snapshot, since) {
+          await query("delete from learning_roadmaps where not saved and created_at < $1", [since]);
+          return (
+            await query<Stored>(
+              "insert into learning_roadmaps(fingerprint,snapshot) values($1,$2) returning *",
+              [key, JSON.stringify(snapshot)],
+            )
+          )[0];
+        },
+        list(offset) {
+          return query<import("../src/career").LibraryItem>(
+            "select id,created_at,snapshot->>'candidate_id' candidate_id,snapshot->>'title' title from learning_roadmaps where saved order by created_at desc,id limit $1 offset $2",
+            [pageSize, offset],
+          );
+        },
+        async get(id) {
+          return (await query<Stored>("select * from learning_roadmaps where id=$1", [id]))[0];
+        },
+        async save(id, updated, completed) {
+          return (
+            await query<Stored>(
+              "update learning_roadmaps set saved=true,completed=$1 where id=$2 and updated_at=$3 returning *",
+              [completed, id, updated],
+            )
+          )[0];
+        },
+        async remove(id) {
+          return (await query("delete from learning_roadmaps where id=$1 returning id", [id])).length > 0;
+        },
+      },
+      candidates: table(
+        "candidates",
+        "candidate_id,name,education,skills,experience,certifications,project,email",
+      ),
       jobs: table("jobs", "job_id,title,required_skills,minimum_experience,preferred_education"),
-      reserveAI: async () => {
-        if (!(await query<{ ok: boolean }>("select reserve_ai_call() ok", []))[0].ok)
-          throw new ApiError(429, "Quota");
+      async setup(operation, revision = 0) {
+        return (
+          await query<{ status: Setup }>("select starter_workspace($1,$2,$3,$4) status", [
+            operation,
+            revision,
+            JSON.stringify(candidates),
+            JSON.stringify(jobs),
+          ])
+        )[0].status;
+      },
+      reserveAI: async (roadmap = false) => {
+        checkBudget(
+          (await query<{ status: string }>("select reserve_generation($1) status", [roadmap]))[0].status,
+        );
       },
     };
   }
