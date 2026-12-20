@@ -197,7 +197,8 @@ test("production demo and simulated Clerk workspace with isolated PostgreSQL", a
   await snap("courses");
   await audit("courses");
   await link("Job matches").click();
-  await p.getByLabel("Candidate").selectOption("B");
+  await p.getByRole("heading", { name: "Job matches", exact: true }).waitFor();
+  await p.locator("main select").selectOption("B");
   await p.locator('a[href*="skill-gap?candidate_id=B"]').click();
   await snap("gap");
   await p.getByText(/Example Beta · Software engineer/).waitFor();
