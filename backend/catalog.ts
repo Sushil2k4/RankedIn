@@ -2,6 +2,41 @@ import type { Kind, Resource } from "../src/career";
 export type Entry = [skill: string, provider: string, title: string, url: string, kind: Kind];
 const entries: Entry[] = [
   [
+    "Docker",
+    "TechWorld with Nana",
+    "Docker Tutorial for Beginners [FULL COURSE in 3 Hours]",
+    "https://www.youtube.com/watch?v=3c-iBn73dDE",
+    "YouTube",
+  ],
+  [
+    "React",
+    "freeCodeCamp.org",
+    "Learn React JS - Full Course for Beginners - Tutorial 2019",
+    "https://www.youtube.com/watch?v=DLX62G4lc44",
+    "YouTube",
+  ],
+  [
+    "SQL",
+    "freeCodeCamp.org",
+    "SQL Tutorial - Full Database Course for Beginners",
+    "https://www.youtube.com/watch?v=HXV3zeQKqGY",
+    "YouTube",
+  ],
+  [
+    "Python",
+    "freeCodeCamp.org",
+    "Learn Python - Full Course for Beginners [Tutorial]",
+    "https://www.youtube.com/watch?v=rfscVS0vtbw",
+    "YouTube",
+  ],
+  [
+    "Kubernetes",
+    "Linux Foundation",
+    "Certified Kubernetes Administrator (CKA)",
+    "https://training.linuxfoundation.org/certification/certified-kubernetes-administrator-cka/",
+    "Professional exam",
+  ],
+  [
     "JavaScript",
     "MDN",
     "JavaScript Guide",
@@ -253,6 +288,7 @@ export const catalog: Resource[] = entries.map(([skill, provider, title, url, ki
     title,
     url,
     kind,
+    duration: skill === "Docker" && kind === "YouTube" ? "3 hours" : undefined,
     checked: "2026-12-21",
     price: exam ? "Paid" : "Free",
     level: ["RAG", "LangChain", "Deep Learning", "Airflow", "Spark", "Kubernetes"].includes(skill)
@@ -270,3 +306,52 @@ export const catalog: Resource[] = entries.map(([skill, provider, title, url, ki
         : "Use this " + kind.toLowerCase() + " to practice " + skill + " for the target role.",
   };
 });
+
+const aliases = new Map(
+  Object.entries({
+    js: "javascript",
+    ts: "typescript",
+    node: "node.js",
+    nodejs: "node.js",
+    reactjs: "react",
+    "react.js": "react",
+    postgres: "postgresql",
+    k8s: "kubernetes",
+    ml: "machine learning",
+    genai: "generative ai",
+    "express.js": "express",
+    "retrieval augmented generation": "rag",
+    "apache spark": "spark",
+    powerbi: "power bi",
+    "vector database": "vector databases",
+  }),
+);
+export function known(label: string) {
+  const key = normalize(label);
+  return catalog.find((r) => normalize(r.skill) === (aliases.get(key) || key))?.skill;
+}
+export function resources(
+  label: string,
+  index: number,
+  prefs: import("../src/career").Preferences,
+): Resource[] {
+  const skill = known(label);
+  const matches = catalog.filter((r) => r.skill === skill && (r.price !== "Paid" || prefs.paid));
+  const wanted = matches.filter((r) => prefs.formats.includes(r.kind));
+  if (!matches.length || (!matches.some((r) => r.kind === "YouTube") && prefs.formats.includes("YouTube"))) {
+    const url = new URL("https://www.youtube.com/results");
+    url.searchParams.set("search_query", label + " tutorial");
+    wanted.push({
+      id: "search-" + index,
+      skill: label,
+      provider: "YouTube",
+      title: "Search for " + label + " tutorials",
+      url: url.href,
+      kind: "YouTube",
+      level: "Varies",
+      price: "Unknown",
+      reason: "Search only. Check the instructor and syllabus before choosing a lecture.",
+    });
+  }
+  return [...wanted, ...matches.filter((r) => !wanted.includes(r))].map((r) => ({ ...r, skill: label }));
+}
