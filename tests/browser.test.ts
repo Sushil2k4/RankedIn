@@ -108,6 +108,13 @@ test("production demo and simulated Clerk workspace with isolated PostgreSQL", a
   await p.getByLabel("Compare Cedar Bloom").check();
   await p.locator(".compare").waitFor();
   await snap("demo-comparison");
+  await p.reload();
+  await p.locator(".compare").waitFor();
+  await link("Career Intelligence").click();
+  await p.getByText("Learning priorities").waitFor();
+  assert.equal(await button("Save Roadmap").count(), 0);
+  assert.equal(await button("Generate AI Learning Roadmap").count(), 0);
+  await snap("career-demo");
   await link("Job openings").click();
   assert.equal(await button("New job").count(), 0);
   await link("Analytics").click();
